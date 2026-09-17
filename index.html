@@ -3,873 +3,488 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>企業 HR 人事管理系統</title>
-    <!-- Tailwind CSS CDN -->
+    <title>差勤管理系統</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- FontAwesome 圖示 -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <!-- SheetJS (Excel 匯出庫) -->
-    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <style>
+        @media print {
+            .no-print { display: none !important; }
+            .print-only { display: block !important; }
+            body { background: white; padding: 0; }
+            .shadow-sm, .shadow { box-shadow: none !important; }
+            td, th { border: 1px solid #ddd !important; }
+        }
+        .print-only { display: none; }
+    </style>
 </head>
-<body class="bg-slate-100 font-sans text-slate-800">
+<body class="bg-slate-50 min-h-screen text-slate-800 font-sans">
 
-    <!-- 1. 登入頁面 (Login View) -->
-    <div id="loginView" class="min-h-screen flex items-center justify-center bg-gradient-to-br from-indigo-900 via-slate-900 to-blue-900 p-4">
-        <div class="bg-white rounded-2xl shadow-2xl p-8 w-full max-w-md">
-            <div class="text-center mb-8">
-                <div class="inline-flex items-center justify-center w-16 h-16 bg-indigo-100 text-indigo-600 rounded-full mb-4">
-                    <i class="fa-solid fa-users-gear text-3xl"></i>
-                </div>
-                <h1 class="text-2xl font-bold text-slate-800">HR 人資管理系統</h1>
-                <p class="text-slate-500 text-sm mt-1">請登入您的帳號以繼續操作</p>
-            </div>
-
-            <!-- 快捷測試登入 -->
-            <div class="mb-6 bg-slate-50 p-3 rounded-lg border border-slate-200 text-xs">
-                <p class="font-semibold text-slate-600 mb-2">⚡ 快速測試角色登入：</p>
-                <div class="grid grid-cols-3 gap-2">
-                    <button onclick="quickLogin('admin')" class="bg-indigo-600 text-white py-1.5 px-2 rounded hover:bg-indigo-700 transition">管理員</button>
-                    <button onclick="quickLogin('manager')" class="bg-emerald-600 text-white py-1.5 px-2 rounded hover:bg-emerald-700 transition">部門主管</button>
-                    <button onclick="quickLogin('employee')" class="bg-sky-600 text-white py-1.5 px-2 rounded hover:bg-sky-700 transition">一般員工</button>
-                </div>
-            </div>
-
-            <form onsubmit="handleLogin(event)" class="space-y-4">
-                <div>
-                    <label class="block text-sm font-medium text-slate-700 mb-1">帳號</label>
-                    <div class="relative">
-                        <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400"><i class="fa-solid fa-user"></i></span>
-                        <input type="text" id="loginUsername" required value="admin" class="w-full pl-10 pr-4 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:outline-none">
-                    </div>
-                </div>
-                <div>
-                    <label class="block text-sm font-medium text-slate-700 mb-1">密碼</label>
-                    <div class="relative">
-                        <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400"><i class="fa-solid fa-lock"></i></span>
-                        <input type="password" id="loginPassword" required value="123456" class="w-full pl-10 pr-4 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:outline-none">
-                    </div>
-                </div>
-                <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-2.5 rounded-lg transition shadow-md">登入系統</button>
-            </form>
+    <!-- 導覽列 -->
+    <nav class="bg-indigo-600 text-white p-4 shadow-sm no-print flex justify-between items-center">
+        <h1 class="text-lg font-bold tracking-wide">🏢 企業差勤系統</h1>
+        <div id="nav-user-info" class="hidden flex items-center space-x-3 text-sm">
+            <span id="user-display-name" class="font-medium"></span>
+            <button onclick="logout()" class="bg-indigo-700 hover:bg-indigo-800 px-3 py-1 rounded transition">登出</button>
         </div>
-    </div>
+    </nav>
 
-    <!-- 主系統介面 (App Shell) -->
-    <div id="appShell" class="hidden min-h-screen flex flex-col md:flex-row">
-        <!-- 側邊導覽列 (Sidebar) -->
-        <aside class="w-full md:w-64 bg-slate-900 text-slate-300 flex-shrink-0 flex flex-col justify-between">
-            <div>
-                <div class="p-5 border-b border-slate-800 flex items-center space-x-3">
-                    <i class="fa-solid fa-users-gear text-indigo-400 text-2xl"></i>
-                    <span class="text-xl font-bold text-white tracking-wide">HR System</span>
+    <div class="container mx-auto p-4 max-w-5xl">
+
+        <!-- 1. 登入區塊 -->
+        <div id="login-section" class="max-w-md mx-auto bg-white p-6 rounded-xl shadow-sm border border-slate-100 mt-12">
+            <h2 class="text-xl font-bold mb-4 text-center text-slate-700">使用者登入</h2>
+            <form onsubmit="handleLogin(event)" class="space-y-3">
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">帳號</label>
+                    <input type="text" id="login-username" required class="w-full p-2 border rounded text-sm focus:ring-1 focus:ring-indigo-500 outline-none">
                 </div>
-                
-                <nav class="p-4 space-y-1">
-                    <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-btn w-full flex items-center space-x-3 px-4 py-3 rounded-lg text-slate-300 hover:bg-slate-800 transition active-nav">
-                        <i class="fa-solid fa-chart-pie w-5"></i><span>管理首頁</span>
-                    </button>
-                    <button onclick="switchTab('employees')" id="nav-employees" class="nav-btn w-full flex items-center space-x-3 px-4 py-3 rounded-lg text-slate-300 hover:bg-slate-800 transition">
-                        <i class="fa-solid fa-users w-5"></i><span>員工管理</span>
-                    </button>
-                    <button onclick="switchTab('leave')" id="nav-leave" class="nav-btn w-full flex items-center space-x-3 px-4 py-3 rounded-lg text-slate-300 hover:bg-slate-800 transition">
-                        <i class="fa-solid fa-calendar-minus w-5"></i><span>請假管理</span>
-                    </button>
-                    <button onclick="switchTab('overtime')" id="nav-overtime" class="nav-btn w-full flex items-center space-x-3 px-4 py-3 rounded-lg text-slate-300 hover:bg-slate-800 transition">
-                        <i class="fa-solid fa-business-time w-5"></i><span>加班管理</span>
-                    </button>
-                    <button onclick="switchTab('reports')" id="nav-reports" class="nav-btn w-full flex items-center space-x-3 px-4 py-3 rounded-lg text-slate-300 hover:bg-slate-800 transition">
-                        <i class="fa-solid fa-file-excel w-5"></i><span>報表與 Excel</span>
-                    </button>
-                </nav>
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">密碼</label>
+                    <input type="password" id="login-password" required class="w-full p-2 border rounded text-sm focus:ring-1 focus:ring-indigo-500 outline-none">
+                </div>
+                <button type="submit" class="w-full bg-indigo-600 text-white py-2 rounded text-sm font-semibold hover:bg-indigo-700 transition">登入</button>
+            </form>
+            <div class="mt-4 text-xs text-slate-400 bg-slate-50 p-2.5 rounded border border-slate-100">
+                <p>管理員預設：admin / admin123</p>
+                <p>一般員工預設：user1 / 123456</p>
             </div>
+        </div>
 
-            <!-- 使用者資訊與登出 -->
-            <div class="p-4 border-t border-slate-800 bg-slate-950">
-                <div class="flex items-center justify-between mb-3">
-                    <div class="flex items-center space-x-3">
-                        <div class="w-9 h-9 rounded-full bg-indigo-600 text-white flex items-center justify-center font-bold text-sm" id="userAvatar">A</div>
-                        <div>
-                            <p class="text-sm font-semibold text-white" id="userName">系統管理員</p>
-                            <span class="text-xs text-indigo-400 bg-indigo-950/80 border border-indigo-800 px-2 py-0.5 rounded-full" id="userRoleBadge">管理員</span>
-                        </div>
-                    </div>
-                </div>
-                <button onclick="logout()" class="w-full bg-slate-800 hover:bg-rose-900/40 text-slate-300 hover:text-rose-300 text-xs py-2 rounded transition flex items-center justify-center space-x-2">
-                    <i class="fa-solid fa-right-from-bracket"></i><span>登出系統</span>
-                </button>
-            </div>
-        </aside>
-
-        <!-- 主要內容區 (Main Content) -->
-        <main class="flex-1 overflow-y-auto p-6 md:p-8">
-
-            <!-- 頁面 1: 管理首頁 Dashboard -->
-            <section id="view-dashboard" class="tab-content space-y-6">
-                <div class="flex justify-between items-center">
-                    <h2 class="text-2xl font-bold text-slate-800">管理首頁 Dashboard</h2>
-                    <span class="text-sm text-slate-500" id="currentDateStr">2026-09-17</span>
-                </div>
-
-                <!-- 數據卡片 6 項重點指標 -->
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-                    <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 flex items-center justify-between">
-                        <div>
-                            <p class="text-slate-500 text-sm">員工總數</p>
-                            <p class="text-3xl font-extrabold text-slate-800 mt-1">52 <span class="text-sm font-normal text-slate-500">人</span></p>
-                        </div>
-                        <div class="w-12 h-12 bg-blue-100 text-blue-600 rounded-lg flex items-center justify-center text-xl"><i class="fa-solid fa-users"></i></div>
-                    </div>
-                    <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 flex items-center justify-between">
-                        <div>
-                            <p class="text-slate-500 text-sm">今日請假</p>
-                            <p class="text-3xl font-extrabold text-amber-600 mt-1">3 <span class="text-sm font-normal text-slate-500">人</span></p>
-                        </div>
-                        <div class="w-12 h-12 bg-amber-100 text-amber-600 rounded-lg flex items-center justify-center text-xl"><i class="fa-solid fa-user-slash"></i></div>
-                    </div>
-                    <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 flex items-center justify-between">
-                        <div>
-                            <p class="text-slate-500 text-sm">待審核請假</p>
-                            <p class="text-3xl font-extrabold text-rose-600 mt-1" id="dashPendingLeave">2 <span class="text-sm font-normal text-slate-500">筆</span></p>
-                        </div>
-                        <div class="w-12 h-12 bg-rose-100 text-rose-600 rounded-lg flex items-center justify-center text-xl"><i class="fa-solid fa-clock"></i></div>
-                    </div>
-                    <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 flex items-center justify-between">
-                        <div>
-                            <p class="text-slate-500 text-sm">待審核加班</p>
-                            <p class="text-3xl font-extrabold text-indigo-600 mt-1" id="dashPendingOT">1 <span class="text-sm font-normal text-slate-500">筆</span></p>
-                        </div>
-                        <div class="w-12 h-12 bg-indigo-100 text-indigo-600 rounded-lg flex items-center justify-center text-xl"><i class="fa-solid fa-business-time"></i></div>
-                    </div>
-                    <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 flex items-center justify-between">
-                        <div>
-                            <p class="text-slate-500 text-sm">本月請假總時數</p>
-                            <p class="text-3xl font-extrabold text-slate-800 mt-1">128 <span class="text-sm font-normal text-slate-500">小時</span></p>
-                        </div>
-                        <div class="w-12 h-12 bg-purple-100 text-purple-600 rounded-lg flex items-center justify-center text-xl"><i class="fa-solid fa-calendar-xmark"></i></div>
-                    </div>
-                    <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 flex items-center justify-between">
-                        <div>
-                            <p class="text-slate-500 text-sm">本月加班總時數</p>
-                            <p class="text-3xl font-extrabold text-emerald-600 mt-1">246 <span class="text-sm font-normal text-slate-500">小時</span></p>
-                        </div>
-                        <div class="w-12 h-12 bg-emerald-100 text-emerald-600 rounded-lg flex items-center justify-center text-xl"><i class="fa-solid fa-fire"></i></div>
-                    </div>
-                </div>
-
-                <!-- 待審核快捷處理區 -->
-                <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
-                    <h3 class="text-lg font-bold text-slate-800 mb-4 flex items-center space-x-2">
-                        <i class="fa-solid fa-bell text-amber-500"></i><span>待處理解決事項（主管 / 管理員權限）</span>
-                    </h3>
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-left border-collapse">
-                            <thead>
-                                <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500">
-                                    <th class="p-3">申請類型</th>
-                                    <th class="p-3">申請人</th>
-                                    <th class="p-3">部門</th>
-                                    <th class="p-3">內容 / 時數</th>
-                                    <th class="p-3">原因</th>
-                                    <th class="p-3 text-right">快速操作</th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-slate-100 text-sm" id="dashboardPendingTable">
-                                <!-- JS 動態渲染 -->
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </section>
-
-            <!-- 頁面 2: 員工管理 -->
-            <section id="view-employees" class="tab-content hidden space-y-6">
-                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                    <h2 class="text-2xl font-bold text-slate-800">員工管理</h2>
-                    <button onclick="openModal('addEmployeeModal')" class="admin-only bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm flex items-center space-x-2 shadow-sm">
-                        <i class="fa-solid fa-user-plus"></i><span>新增人員</span>
-                    </button>
-                </div>
-
-                <!-- 搜尋與過濾 -->
-                <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex flex-col sm:flex-row gap-4">
-                    <input type="text" id="empSearch" placeholder="搜尋姓名、工號或職稱..." onkeyup="filterEmployees()" class="flex-1 px-4 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:outline-none">
-                    <select id="empDeptFilter" onchange="filterEmployees()" class="px-4 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:outline-none bg-white">
-                        <option value="">全部部門</option>
-                        <option value="研發部">研發部</option>
-                        <option value="人事部">人事部</option>
-                        <option value="業務部">業務部</option>
-                    </select>
-                </div>
-
-                <!-- 員工列表表格 -->
-                <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-left border-collapse">
-                            <thead>
-                                <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500">
-                                    <th class="p-4">工號</th>
-                                    <th class="p-4">姓名</th>
-                                    <th class="p-4">部門</th>
-                                    <th class="p-4">職稱</th>
-                                    <th class="p-4">角色</th>
-                                    <th class="p-4">到職日</th>
-                                    <th class="p-4">狀態</th>
-                                    <th class="p-4 text-right admin-only">操作</th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-slate-100 text-sm" id="employeeTableBody">
-                                <!-- JS 動態渲染 -->
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </section>
-
-            <!-- 頁面 3: 請假管理 -->
-            <section id="view-leave" class="tab-content hidden space-y-6">
-                <div class="flex justify-between items-center">
-                    <h2 class="text-2xl font-bold text-slate-800">請假管理</h2>
-                    <button onclick="openModal('leaveApplyModal')" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm flex items-center space-x-2 shadow-sm">
-                        <i class="fa-solid fa-plus"></i><span>新增請假申請</span>
-                    </button>
-                </div>
-
-                <!-- 個人剩餘假別額度卡片 -->
-                <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-                    <div class="bg-indigo-50 border border-indigo-100 p-4 rounded-xl">
-                        <p class="text-xs text-indigo-600 font-semibold">特休剩餘</p>
-                        <p class="text-2xl font-bold text-indigo-900 mt-1">48 <span class="text-xs font-normal">小時 (6天)</span></p>
-                    </div>
-                    <div class="bg-emerald-50 border border-emerald-100 p-4 rounded-xl">
-                        <p class="text-xs text-emerald-600 font-semibold">補休剩餘</p>
-                        <p class="text-2xl font-bold text-emerald-900 mt-1">12 <span class="text-xs font-normal">小時</span></p>
-                    </div>
-                    <div class="bg-amber-50 border border-amber-100 p-4 rounded-xl">
-                        <p class="text-xs text-amber-600 font-semibold">病假已用</p>
-                        <p class="text-2xl font-bold text-amber-900 mt-1">16 <span class="text-xs font-normal">小時</span></p>
-                    </div>
-                    <div class="bg-slate-100 border border-slate-200 p-4 rounded-xl">
-                        <p class="text-xs text-slate-600 font-semibold">事假已用</p>
-                        <p class="text-2xl font-bold text-slate-900 mt-1">0 <span class="text-xs font-normal">小時</span></p>
-                    </div>
-                </div>
-
-                <!-- 請假紀錄與審核列表 -->
-                <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-                    <div class="p-4 border-b border-slate-100 flex justify-between items-center">
-                        <h3 class="font-bold text-slate-800">請假紀錄與審核</h3>
-                    </div>
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-left border-collapse">
-                            <thead>
-                                <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500">
-                                    <th class="p-4">申請人</th>
-                                    <th class="p-4">假別</th>
-                                    <th class="p-4">起始時間</th>
-                                    <th class="p-4">結束時間</th>
-                                    <th class="p-4">時數</th>
-                                    <th class="p-4">原因</th>
-                                    <th class="p-4">狀態</th>
-                                    <th class="p-4 text-right manager-only">審核動作</th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-slate-100 text-sm" id="leaveTableBody">
-                                <!-- JS 動態渲染 -->
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </section>
-
-            <!-- 頁面 4: 加班管理 -->
-            <section id="view-overtime" class="tab-content hidden space-y-6">
-                <div class="flex justify-between items-center">
-                    <h2 class="text-2xl font-bold text-slate-800">加班管理</h2>
-                    <button onclick="openModal('otApplyModal')" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm flex items-center space-x-2 shadow-sm">
-                        <i class="fa-solid fa-plus"></i><span>新增加班申請</span>
-                    </button>
-                </div>
-
-                <!-- 加班紀錄列表 -->
-                <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-                    <div class="p-4 border-b border-slate-100">
-                        <h3 class="font-bold text-slate-800">加班紀錄與結算設定</h3>
-                    </div>
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-left border-collapse">
-                            <thead>
-                                <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500">
-                                    <th class="p-4">申請人</th>
-                                    <th class="p-4">加班日期</th>
-                                    <th class="p-4">時段</th>
-                                    <th class="p-4">時數</th>
-                                    <th class="p-4">換算類型</th>
-                                    <th class="p-4">加班原因</th>
-                                    <th class="p-4">狀態</th>
-                                    <th class="p-4 text-right manager-only">審核動作</th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-slate-100 text-sm" id="otTableBody">
-                                <!-- JS 動態渲染 -->
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </section>
-
-            <!-- 頁面 5: 報表與 Excel -->
-            <section id="view-reports" class="tab-content hidden space-y-6">
-                <div class="flex justify-between items-center">
-                    <h2 class="text-2xl font-bold text-slate-800">報表與 Excel 匯出</h2>
-                </div>
-
-                <!-- 條件查詢面板 -->
-                <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-4">
-                    <h3 class="font-semibold text-slate-700 border-b pb-2">條件篩選</h3>
-                    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
-                        <div>
-                            <label class="block text-xs text-slate-500 mb-1">開始日期</label>
-                            <input type="date" value="2026-09-01" class="w-full border rounded-lg p-2 text-sm">
-                        </div>
-                        <div>
-                            <label class="block text-xs text-slate-500 mb-1">結束日期</label>
-                            <input type="date" value="2026-09-30" class="w-full border rounded-lg p-2 text-sm">
-                        </div>
-                        <div>
-                            <label class="block text-xs text-slate-500 mb-1">部門</label>
-                            <select class="w-full border rounded-lg p-2 text-sm bg-white">
-                                <option>全部部門</option>
-                                <option>研發部</option>
-                                <option>人事部</option>
-                                <option>業務部</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label class="block text-xs text-slate-500 mb-1">特定員工</label>
-                            <input type="text" placeholder="輸入姓名或工號" class="w-full border rounded-lg p-2 text-sm">
-                        </div>
-                    </div>
-                </div>
-
-                <!-- 快速匯出按鈕區 -->
-                <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 text-center">
-                    <i class="fa-solid fa-file-excel text-emerald-600 text-5xl mb-3"></i>
-                    <h3 class="text-lg font-bold text-slate-800">一鍵匯出報表 (Excel)</h3>
-                    <p class="text-slate-500 text-sm mb-6">點擊下方按鈕，系統將自動下載 `.xlsx` 格式明細檔</p>
-                    
-                    <div class="flex flex-wrap justify-center gap-4">
-                        <button onclick="exportExcel('all')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2.5 rounded-lg text-sm font-medium shadow-sm transition flex items-center space-x-2">
-                            <i class="fa-solid fa-download"></i><span>匯出完整綜合報表</span>
-                        </button>
-                        <button onclick="exportExcel('leave')" class="bg-slate-700 hover:bg-slate-800 text-white px-4 py-2.5 rounded-lg text-sm font-medium shadow-sm transition flex items-center space-x-2">
-                            <i class="fa-solid fa-calendar-xmark"></i><span>僅匯出請假紀錄</span>
-                        </button>
-                        <button onclick="exportExcel('overtime')" class="bg-slate-700 hover:bg-slate-800 text-white px-4 py-2.5 rounded-lg text-sm font-medium shadow-sm transition flex items-center space-x-2">
-                            <i class="fa-solid fa-clock"></i><span>僅匯出加班紀錄</span>
-                        </button>
-                        <button onclick="exportExcel('employees')" class="bg-slate-700 hover:bg-slate-800 text-white px-4 py-2.5 rounded-lg text-sm font-medium shadow-sm transition flex items-center space-x-2">
-                            <i class="fa-solid fa-address-book"></i><span>僅匯出員工名單</span>
-                        </button>
-                    </div>
-                </div>
-            </section>
-
-        </main>
-    </div>
-
-    <!-- ===== 彈出視窗 MODALS ===== -->
-
-    <!-- 新增人員 Modal -->
-    <div id="addEmployeeModal" class="fixed inset-0 bg-slate-900/50 hidden backdrop-blur-sm flex items-center justify-center p-4 z-50">
-        <div class="bg-white rounded-2xl shadow-xl w-full max-w-lg overflow-hidden">
-            <div class="px-6 py-4 border-b flex justify-between items-center bg-slate-50">
-                <h3 class="font-bold text-slate-800">新增員工</h3>
-                <button onclick="closeModal('addEmployeeModal')" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
-            </div>
-            <form onsubmit="submitAddEmployee(event)" class="p-6 space-y-4">
-                <div class="grid grid-cols-2 gap-4">
+        <!-- 2. 員工操作區塊 -->
+        <div id="employee-section" class="hidden space-y-5">
+            <!-- 填寫申請表單 -->
+            <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-100 no-print">
+                <h3 class="text-base font-bold text-slate-700 mb-3">新增請假 / 加班</h3>
+                <form onsubmit="handleApply(event)" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 text-sm">
                     <div>
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">姓名</label>
-                        <input type="text" id="newEmpName" required class="w-full border p-2 rounded-lg text-sm">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">工號</label>
-                        <input type="text" id="newEmpCode" placeholder="EMP00..." required class="w-full border p-2 rounded-lg text-sm">
-                    </div>
-                </div>
-                <div class="grid grid-cols-2 gap-4">
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">部門</label>
-                        <select id="newEmpDept" class="w-full border p-2 rounded-lg text-sm bg-white">
-                            <option>研發部</option>
-                            <option>人事部</option>
-                            <option>業務部</option>
+                        <label class="block text-xs text-slate-500 mb-1">類別</label>
+                        <select id="apply-category" class="w-full p-2 border rounded" onchange="toggleTypeOptions()">
+                            <option value="請假">請假</option>
+                            <option value="加班">加班</option>
                         </select>
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">職稱</label>
-                        <input type="text" id="newEmpTitle" required class="w-full border p-2 rounded-lg text-sm">
-                    </div>
-                </div>
-                <div class="grid grid-cols-2 gap-4">
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">角色權限</label>
-                        <select id="newEmpRole" class="w-full border p-2 rounded-lg text-sm bg-white">
-                            <option value="一般員工">一般員工</option>
-                            <option value="主管">主管</option>
-                            <option value="管理員">管理員</option>
-                        </select>
+                        <label class="block text-xs text-slate-500 mb-1">項目</label>
+                        <select id="apply-type" class="w-full p-2 border rounded"></select>
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">到職日</label>
-                        <input type="date" id="newEmpDate" required class="w-full border p-2 rounded-lg text-sm">
+                        <label class="block text-xs text-slate-500 mb-1">時數 (小時)</label>
+                        <input type="number" step="0.5" id="apply-hours" required class="w-full p-2 border rounded" placeholder="如: 8">
                     </div>
-                </div>
-                <div>
-                    <label class="block text-xs font-semibold text-slate-600 mb-1">預設登入密碼</label>
-                    <input type="password" value="123456" class="w-full border p-2 rounded-lg text-sm bg-slate-50" readonly>
-                </div>
-                <div class="pt-4 border-t flex justify-end space-x-2">
-                    <button type="button" onclick="closeModal('addEmployeeModal')" class="px-4 py-2 border rounded-lg text-sm text-slate-600 hover:bg-slate-50">取消</button>
-                    <button type="submit" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm">確認新增</button>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    <!-- 請假申請 Modal -->
-    <div id="leaveApplyModal" class="fixed inset-0 bg-slate-900/50 hidden backdrop-blur-sm flex items-center justify-center p-4 z-50">
-        <div class="bg-white rounded-2xl shadow-xl w-full max-w-lg overflow-hidden">
-            <div class="px-6 py-4 border-b flex justify-between items-center bg-slate-50">
-                <h3 class="font-bold text-slate-800">提出請假申請</h3>
-                <button onclick="closeModal('leaveApplyModal')" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
+                    <div>
+                        <label class="block text-xs text-slate-500 mb-1">開始時間</label>
+                        <input type="datetime-local" id="apply-start" required class="w-full p-2 border rounded">
+                    </div>
+                    <div>
+                        <label class="block text-xs text-slate-500 mb-1">結束時間</label>
+                        <input type="datetime-local" id="apply-end" required class="w-full p-2 border rounded">
+                    </div>
+                    <div>
+                        <label class="block text-xs text-slate-500 mb-1">事由說明</label>
+                        <input type="text" id="apply-reason" required class="w-full p-2 border rounded" placeholder="請填寫簡短事由">
+                    </div>
+                    <div class="sm:col-span-2 md:col-span-3 pt-1">
+                        <button type="submit" class="bg-emerald-600 text-white px-5 py-2 rounded text-sm font-medium hover:bg-emerald-700 transition">送出申請</button>
+                    </div>
+                </form>
             </div>
-            <form onsubmit="submitLeave(event)" class="p-6 space-y-4">
-                <div>
-                    <label class="block text-xs font-semibold text-slate-600 mb-1">請假類別</label>
-                    <select id="leaveType" class="w-full border p-2 rounded-lg text-sm bg-white">
-                        <option>特休</option>
-                        <option>事假</option>
-                        <option>病假</option>
-                        <option>補休</option>
-                        <option>公假</option>
-                    </select>
-                </div>
-                <div class="grid grid-cols-2 gap-4">
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">開始日期時間</label>
-                        <input type="datetime-local" id="leaveStart" required class="w-full border p-2 rounded-lg text-sm">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">結束日期時間</label>
-                        <input type="datetime-local" id="leaveEnd" required class="w-full border p-2 rounded-lg text-sm">
-                    </div>
-                </div>
-                <div>
-                    <label class="block text-xs font-semibold text-slate-600 mb-1">請假時數 (小時)</label>
-                    <input type="number" id="leaveHours" required min="1" placeholder="8" class="w-full border p-2 rounded-lg text-sm">
-                </div>
-                <div>
-                    <label class="block text-xs font-semibold text-slate-600 mb-1">請假原因</label>
-                    <textarea id="leaveReason" required rows="3" class="w-full border p-2 rounded-lg text-sm" placeholder="請說明請假事由..."></textarea>
-                </div>
-                <div class="pt-4 border-t flex justify-end space-x-2">
-                    <button type="button" onclick="closeModal('leaveApplyModal')" class="px-4 py-2 border rounded-lg text-sm text-slate-600">取消</button>
-                    <button type="submit" class="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm hover:bg-indigo-700">送出申請</button>
-                </div>
-            </form>
-        </div>
-    </div>
 
-    <!-- 加班申請 Modal -->
-    <div id="otApplyModal" class="fixed inset-0 bg-slate-900/50 hidden backdrop-blur-sm flex items-center justify-center p-4 z-50">
-        <div class="bg-white rounded-2xl shadow-xl w-full max-w-lg overflow-hidden">
-            <div class="px-6 py-4 border-b flex justify-between items-center bg-slate-50">
-                <h3 class="font-bold text-slate-800">提出加班申請</h3>
-                <button onclick="closeModal('otApplyModal')" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
+            <!-- 個人歷史列表 -->
+            <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-100">
+                <div class="flex justify-between items-center mb-3 no-print">
+                    <h3 class="text-base font-bold text-slate-700">我的差勤紀錄</h3>
+                    <div class="space-x-2">
+                        <button onclick="exportUserCSV()" class="bg-slate-100 text-slate-700 px-3 py-1.5 rounded text-xs hover:bg-slate-200">📥 匯出 CSV</button>
+                        <button onclick="window.print()" class="bg-slate-100 text-slate-700 px-3 py-1.5 rounded text-xs hover:bg-slate-200">🖨️ 列印個人表</button>
+                    </div>
+                </div>
+
+                <div class="print-only mb-3">
+                    <h2 class="text-lg font-bold text-center">員工個人請假/加班統計明細</h2>
+                    <p id="print-user-header" class="text-xs text-slate-500 mt-1"></p>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 text-slate-500 border-b text-xs">
+                                <th class="p-2">類別</th>
+                                <th class="p-2">項目</th>
+                                <th class="p-2">起迄時間</th>
+                                <th class="p-2">時數</th>
+                                <th class="p-2">事由</th>
+                                <th class="p-2">狀態</th>
+                                <th class="p-2 no-print">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="user-records-tbody"></tbody>
+                    </table>
+                </div>
             </div>
-            <form onsubmit="submitOT(event)" class="p-6 space-y-4">
-                <div>
-                    <label class="block text-xs font-semibold text-slate-600 mb-1">加班日期</label>
-                    <input type="date" id="otDate" required class="w-full border p-2 rounded-lg text-sm">
-                </div>
-                <div class="grid grid-cols-2 gap-4">
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">開始時間</label>
-                        <input type="time" id="otStart" required value="18:00" class="w-full border p-2 rounded-lg text-sm">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">結束時間</label>
-                        <input type="time" id="otEnd" required value="21:00" class="w-full border p-2 rounded-lg text-sm">
-                    </div>
-                </div>
-                <div class="grid grid-cols-2 gap-4">
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">加班時數</label>
-                        <input type="number" id="otHours" required value="3" class="w-full border p-2 rounded-lg text-sm">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">結算方式</label>
-                        <select id="otType" class="w-full border p-2 rounded-lg text-sm bg-white">
-                            <option value="轉補休">轉補休</option>
-                            <option value="加班費">加班費</option>
-                        </select>
-                    </div>
-                </div>
-                <div>
-                    <label class="block text-xs font-semibold text-slate-600 mb-1">加班原因 / 專案內容</label>
-                    <textarea id="otReason" required rows="3" class="w-full border p-2 rounded-lg text-sm" placeholder="說明加班事由..."></textarea>
-                </div>
-                <div class="pt-4 border-t flex justify-end space-x-2">
-                    <button type="button" onclick="closeModal('otApplyModal')" class="px-4 py-2 border rounded-lg text-sm text-slate-600">取消</button>
-                    <button type="submit" class="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm hover:bg-indigo-700">送出申請</button>
-                </div>
-            </form>
         </div>
+
+        <!-- 3. 管理員後台區塊 -->
+        <div id="admin-section" class="hidden space-y-5">
+            <div class="flex border-b border-slate-200 no-print text-sm">
+                <button onclick="switchAdminTab('records')" id="tab-btn-records" class="py-2 px-4 font-bold border-b-2 border-indigo-600 text-indigo-600">差勤審核與統計</button>
+                <button onclick="switchAdminTab('users')" id="tab-btn-users" class="py-2 px-4 font-bold border-b-2 border-transparent text-slate-500 hover:text-indigo-600">帳號密碼管理</button>
+            </div>
+
+            <!-- TAB 1: 差勤紀錄與審核 -->
+            <div id="admin-tab-records" class="space-y-4">
+                <!-- 數據小卡 -->
+                <div class="grid grid-cols-3 gap-3 no-print text-center">
+                    <div class="bg-white p-3 rounded-lg border border-slate-100">
+                        <p class="text-xs text-slate-400">總申請件數</p>
+                        <p id="stat-total" class="text-lg font-bold text-slate-700">0</p>
+                    </div>
+                    <div class="bg-white p-3 rounded-lg border border-slate-100">
+                        <p class="text-xs text-slate-400">請假核准總時數</p>
+                        <p id="stat-leave-hours" class="text-lg font-bold text-amber-600">0 小時</p>
+                    </div>
+                    <div class="bg-white p-3 rounded-lg border border-slate-100">
+                        <p class="text-xs text-slate-400">加班核准總時數</p>
+                        <p id="stat-overtime-hours" class="text-lg font-bold text-emerald-600">0 小時</p>
+                    </div>
+                </div>
+
+                <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-100">
+                    <div class="flex justify-between items-center mb-3 no-print">
+                        <h3 class="text-base font-bold text-slate-700">全體員工紀錄明細</h3>
+                        <div class="space-x-2">
+                            <button onclick="exportAllCSV()" class="bg-slate-100 text-slate-700 px-3 py-1.5 rounded text-xs hover:bg-slate-200">📥 全員匯出 CSV</button>
+                            <button onclick="window.print()" class="bg-slate-100 text-slate-700 px-3 py-1.5 rounded text-xs hover:bg-slate-200">🖨️ 列印統計表</button>
+                        </div>
+                    </div>
+
+                    <div class="print-only mb-3">
+                        <h2 class="text-lg font-bold text-center">全體員工差勤明細總表</h2>
+                        <p class="text-xs text-slate-400 text-right" id="print-admin-date"></p>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-sm border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 text-slate-500 border-b text-xs">
+                                    <th class="p-2">員工</th>
+                                    <th class="p-2">類別</th>
+                                    <th class="p-2">項目</th>
+                                    <th class="p-2">起迄時間</th>
+                                    <th class="p-2">時數</th>
+                                    <th class="p-2">事由</th>
+                                    <th class="p-2">狀態</th>
+                                    <th class="p-2 no-print">操作與審核</th>
+                                </tr>
+                            </thead>
+                            <tbody id="admin-records-tbody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 2: 帳號管理 -->
+            <div id="admin-tab-users" class="hidden space-y-4 no-print">
+                <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-100">
+                    <h3 class="text-base font-bold text-slate-700 mb-3">新增員工帳號</h3>
+                    <form onsubmit="handleAddUser(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-3 text-sm">
+                        <input type="text" id="new-name" placeholder="員工姓名" required class="p-2 border rounded">
+                        <input type="text" id="new-username" placeholder="登入帳號" required class="p-2 border rounded">
+                        <input type="text" id="new-password" placeholder="預設密碼" required class="p-2 border rounded">
+                        <button type="submit" class="bg-indigo-600 text-white p-2 rounded font-medium hover:bg-indigo-700 transition">新增帳號</button>
+                    </form>
+                </div>
+
+                <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-100">
+                    <h3 class="text-base font-bold text-slate-700 mb-3">帳號清單</h3>
+                    <table class="w-full text-left text-sm border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 text-slate-500 border-b text-xs">
+                                <th class="p-2">姓名</th>
+                                <th class="p-2">帳號</th>
+                                <th class="p-2">角色</th>
+                                <th class="p-2">密碼</th>
+                                <th class="p-2">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admin-users-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+
     </div>
 
-
-    <!-- ===== JavaScript 邏輯控制中心 ===== -->
+    <!-- JS 邏輯 -->
     <script>
-        // 1. 全域資料狀態 Mock Data
+        function initStorage() {
+            if (!localStorage.getItem('sys_users')) {
+                const defaultUsers = [
+                    { id: '1', username: 'admin', password: 'admin123', name: '系統管理員', role: 'admin' },
+                    { id: '2', username: 'user1', password: '123456', name: '張小明', role: 'employee' }
+                ];
+                localStorage.setItem('sys_users', JSON.stringify(defaultUsers));
+            }
+            if (!localStorage.getItem('sys_records')) {
+                const defaultRecords = [
+                    { id: '101', userId: '2', userName: '張小明', category: '請假', type: '事假', start: '2026-03-10T09:00', end: '2026-03-10T18:00', hours: 8, reason: '私人事務', status: '已核准' },
+                    { id: '102', userId: '2', userName: '張小明', category: '加班', type: '平日加班', start: '2026-03-12T18:00', end: '2026-03-12T21:00', hours: 3, reason: '專案趕工', status: '待審核' }
+                ];
+                localStorage.setItem('sys_records', JSON.stringify(defaultRecords));
+            }
+        }
+
         let currentUser = null;
 
-        let employees = [
-            { id: 'EMP001', name: '王大明', dept: '研發部', title: '資深工程師', role: '管理員', hireDate: '2021-03-15', status: '啟用' },
-            { id: 'EMP002', name: '李小美', dept: '人事部', title: '人資主管', role: '主管', hireDate: '2020-01-10', status: '啟用' },
-            { id: 'EMP003', name: '張哲豪', dept: '研發部', title: '前端工程師', role: '一般員工', hireDate: '2022-07-01', status: '啟用' },
-            { id: 'EMP004', name: '陳雅婷', dept: '業務部', title: '業務專員', role: '一般員工', hireDate: '2023-02-15', status: '啟用' },
-            { id: 'EMP005', name: '林志強', dept: '研發部', title: '測試工程師', role: '一般員工', hireDate: '2022-11-20', status: '停用' }
-        ];
+        window.onload = function() {
+            initStorage();
+            toggleTypeOptions();
+            checkSession();
+        };
 
-        let leaveRequests = [
-            { id: 101, empName: '張哲豪', type: '特休', start: '2026-09-20 09:00', end: '2026-09-20 18:00', hours: 8, reason: '個人私事處理', status: '待審核' },
-            { id: 102, empName: '陳雅婷', type: '病假', start: '2026-09-15 09:00', end: '2026-09-15 13:00', hours: 4, reason: '身體不適流感看醫生', status: '待審核' },
-            { id: 103, empName: '王大明', type: '事假', start: '2026-09-02 09:00', end: '2026-09-02 18:00', hours: 8, reason: '辦理政府機關手續', status: '核准' }
-        ];
-
-        let otRequests = [
-            { id: 201, empName: '張哲豪', date: '2026-09-16', period: '18:00 - 21:00', hours: 3, type: '轉補休', reason: '系統緊急修復與上線備份', status: '待審核' },
-            { id: 202, empName: '陳雅婷', date: '2026-09-10', period: '18:00 - 20:00', hours: 2, type: '加班費', reason: '協助客戶合約緊急排班處理', status: '核准' }
-        ];
-
-        // 2. 登入/登出機制
-        function quickLogin(type) {
-            if(type === 'admin') {
-                currentUser = { name: '王大明 (系統管理員)', role: '管理員', avatar: '管' };
-            } else if(type === 'manager') {
-                currentUser = { name: '李小美 (人事主管)', role: '主管', avatar: '主' };
-            } else {
-                currentUser = { name: '張哲豪 (一般員工)', role: '一般員工', avatar: '員' };
-            }
-            enterSystem();
-        }
+        function getUsers() { return JSON.parse(localStorage.getItem('sys_users')) || []; }
+        function getRecords() { return JSON.parse(localStorage.getItem('sys_records')) || []; }
+        function saveRecords(data) { localStorage.setItem('sys_records', JSON.stringify(data)); }
+        function saveUsers(data) { localStorage.setItem('sys_users', JSON.stringify(data)); }
 
         function handleLogin(e) {
             e.preventDefault();
-            const username = document.getElementById('loginUsername').value;
-            currentUser = { name: username, role: '管理員', avatar: username.substring(0,1).toUpperCase() };
-            enterSystem();
+            const u = document.getElementById('login-username').value.trim();
+            const p = document.getElementById('login-password').value.trim();
+            const user = getUsers().find(x => x.username === u && x.password === p);
+
+            if (user) {
+                currentUser = user;
+                sessionStorage.setItem('current_user', JSON.stringify(user));
+                renderApp();
+            } else {
+                alert('帳號或密碼錯誤！');
+            }
         }
 
-        function enterSystem() {
-            document.getElementById('loginView').classList.add('hidden');
-            document.getElementById('appShell').classList.remove('hidden');
-            
-            // 更新 UI 使用者標籤
-            document.getElementById('userName').innerText = currentUser.name;
-            document.getElementById('userRoleBadge').innerText = currentUser.role;
-            document.getElementById('userAvatar').innerText = currentUser.avatar;
-
-            // 根據權限隱藏/顯示控制元件
-            applyPermissions();
-
-            // 渲染所有表格
-            renderAll();
+        function checkSession() {
+            const saved = sessionStorage.getItem('current_user');
+            if (saved) {
+                currentUser = JSON.parse(saved);
+                renderApp();
+            }
         }
 
         function logout() {
-            document.getElementById('appShell').classList.add('hidden');
-            document.getElementById('loginView').classList.remove('hidden');
+            currentUser = null;
+            sessionStorage.removeItem('current_user');
+            document.getElementById('login-section').classList.remove('hidden');
+            document.getElementById('employee-section').classList.add('hidden');
+            document.getElementById('admin-section').classList.add('hidden');
+            document.getElementById('nav-user-info').classList.add('hidden');
         }
 
-        // 3. 權限控管
-        function applyPermissions() {
-            const role = currentUser.role;
-            // 隱藏需要最高權限的元件
-            document.querySelectorAll('.admin-only').forEach(el => {
-                el.style.display = (role === '管理員') ? '' : 'none';
-            });
-            document.querySelectorAll('.manager-only').forEach(el => {
-                el.style.display = (role === '管理員' || role === '主管') ? '' : 'none';
-            });
-        }
+        function renderApp() {
+            document.getElementById('login-section').classList.add('hidden');
+            document.getElementById('nav-user-info').classList.remove('hidden');
+            document.getElementById('user-display-name').innerText = `${currentUser.name} (${currentUser.role === 'admin' ? '管理員' : '員工'})`;
 
-        // 4. Tab 分頁切換
-        function switchTab(tabId) {
-            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
-            document.getElementById(`view-${tabId}`).classList.remove('hidden');
-
-            document.querySelectorAll('.nav-btn').forEach(btn => {
-                btn.classList.remove('bg-indigo-600', 'text-white');
-                btn.classList.add('text-slate-300');
-            });
-            const activeBtn = document.getElementById(`nav-${tabId}`);
-            if(activeBtn) {
-                activeBtn.classList.add('bg-indigo-600', 'text-white');
+            if (currentUser.role === 'admin') {
+                document.getElementById('admin-section').classList.remove('hidden');
+                document.getElementById('employee-section').classList.add('hidden');
+                renderAdminView();
+            } else {
+                document.getElementById('employee-section').classList.remove('hidden');
+                document.getElementById('admin-section').classList.add('hidden');
+                renderUserView();
             }
         }
 
-        // 5. 渲染視窗與表格邏輯
-        function renderAll() {
-            renderDashboard();
-            renderEmployees();
-            renderLeave();
-            renderOT();
-        }
-
-        // Dashboard 待審核渲染
-        function renderDashboard() {
-            const tbody = document.getElementById('dashboardPendingTable');
-            tbody.innerHTML = '';
-
-            let pendingCountLeave = 0;
-            let pendingCountOT = 0;
-
-            leaveRequests.filter(r => r.status === '待審核').forEach(item => {
-                pendingCountLeave++;
-                tbody.innerHTML += `
-                    <tr>
-                        <td class="p-3"><span class="px-2 py-0.5 rounded text-xs bg-amber-100 text-amber-800 font-semibold">請假</span></td>
-                        <td class="p-3 font-medium">${item.empName}</td>
-                        <td class="p-3 text-slate-500">研發部</td>
-                        <td class="p-3">${item.type} ${item.hours}小時</td>
-                        <td class="p-3 text-slate-500 max-w-xs truncate">${item.reason}</td>
-                        <td class="p-3 text-right space-x-1 manager-only">
-                            <button onclick="approveLeave(${item.id}, '核准')" class="bg-emerald-600 text-white text-xs px-2.5 py-1 rounded hover:bg-emerald-700">核准</button>
-                            <button onclick="approveLeave(${item.id}, '退回')" class="bg-rose-600 text-white text-xs px-2.5 py-1 rounded hover:bg-rose-700">退回</button>
-                        </td>
-                    </tr>
-                `;
+        function toggleTypeOptions() {
+            const cat = document.getElementById('apply-category').value;
+            const typeSelect = document.getElementById('apply-type');
+            typeSelect.innerHTML = '';
+            const options = cat === '請假' 
+                ? ['事假', '病假', '特休', '婚假', '產假', '公假']
+                : ['平日加班', '休息日加班', '假日加班'];
+            options.forEach(opt => {
+                const el = document.createElement('option');
+                el.value = opt;
+                el.innerText = opt;
+                typeSelect.appendChild(el);
             });
-
-            otRequests.filter(r => r.status === '待審核').forEach(item => {
-                pendingCountOT++;
-                tbody.innerHTML += `
-                    <tr>
-                        <td class="p-3"><span class="px-2 py-0.5 rounded text-xs bg-indigo-100 text-indigo-800 font-semibold">加班</span></td>
-                        <td class="p-3 font-medium">${item.empName}</td>
-                        <td class="p-3 text-slate-500">研發部</td>
-                        <td class="p-3">${item.hours}小時 (${item.type})</td>
-                        <td class="p-3 text-slate-500 max-w-xs truncate">${item.reason}</td>
-                        <td class="p-3 text-right space-x-1 manager-only">
-                            <button onclick="approveOT(${item.id}, '核准')" class="bg-emerald-600 text-white text-xs px-2.5 py-1 rounded hover:bg-emerald-700">核准</button>
-                            <button onclick="approveOT(${item.id}, '退回')" class="bg-rose-600 text-white text-xs px-2.5 py-1 rounded hover:bg-rose-700">退回</button>
-                        </td>
-                    </tr>
-                `;
-            });
-
-            document.getElementById('dashPendingLeave').innerText = `${pendingCountLeave} 筆`;
-            document.getElementById('dashPendingOT').innerText = `${pendingCountOT} 筆`;
-
-            if(pendingCountLeave + pendingCountOT === 0) {
-                tbody.innerHTML = `<tr><td colspan="6" class="p-4 text-center text-slate-400">目前無待審核事項 🎉</td></tr>`;
-            }
-            applyPermissions();
         }
 
-        // 員工列表渲染與篩選
-        function renderEmployees() {
-            const tbody = document.getElementById('employeeTableBody');
-            const search = document.getElementById('empSearch')?.value.toLowerCase() || '';
-            const dept = document.getElementById('empDeptFilter')?.value || '';
-
-            tbody.innerHTML = '';
-            employees.filter(e => {
-                const matchSearch = e.name.toLowerCase().includes(search) || e.id.toLowerCase().includes(search);
-                const matchDept = dept === '' || e.dept === dept;
-                return matchSearch && matchDept;
-            }).forEach(e => {
-                const statusBadge = e.status === '啟用' 
-                    ? '<span class="bg-emerald-100 text-emerald-700 text-xs px-2.5 py-0.5 rounded-full font-medium">啟用</span>'
-                    : '<span class="bg-slate-100 text-slate-500 text-xs px-2.5 py-0.5 rounded-full font-medium">停用</span>';
-
-                tbody.innerHTML += `
-                    <tr>
-                        <td class="p-4 font-mono font-medium">${e.id}</td>
-                        <td class="p-4 font-semibold text-slate-800">${e.name}</td>
-                        <td class="p-4">${e.dept}</td>
-                        <td class="p-4">${e.title}</td>
-                        <td class="p-4"><span class="text-xs border border-slate-300 rounded px-2 py-0.5">${e.role}</span></td>
-                        <td class="p-4 text-slate-500">${e.hireDate}</td>
-                        <td class="p-4">${statusBadge}</td>
-                        <td class="p-4 text-right space-x-2 admin-only">
-                            <button onclick="toggleEmpStatus('${e.id}')" class="text-xs text-slate-500 hover:text-indigo-600 underline">${e.status === '啟用' ? '停用' : '啟用'}</button>
-                        </td>
-                    </tr>
-                `;
-            });
-            applyPermissions();
-        }
-
-        function filterEmployees() { renderEmployees(); }
-
-        function toggleEmpStatus(id) {
-            const emp = employees.find(e => e.id === id);
-            if(emp) {
-                emp.status = emp.status === '啟用' ? '停用' : '啟用';
-                renderEmployees();
-            }
-        }
-
-        // 請假管理渲染
-        function renderLeave() {
-            const tbody = document.getElementById('leaveTableBody');
-            tbody.innerHTML = '';
-            leaveRequests.forEach(r => {
-                let statusColor = r.status === '核准' ? 'text-emerald-600 bg-emerald-50' : (r.status === '退回' ? 'text-rose-600 bg-rose-50' : 'text-amber-600 bg-amber-50');
-                
-                tbody.innerHTML += `
-                    <tr>
-                        <td class="p-4 font-medium">${r.empName}</td>
-                        <td class="p-4"><span class="px-2 py-1 rounded bg-slate-100 text-xs font-semibold">${r.type}</span></td>
-                        <td class="p-4 text-xs text-slate-500">${r.start}</td>
-                        <td class="p-4 text-xs text-slate-500">${r.end}</td>
-                        <td class="p-4 font-semibold">${r.hours} hr</td>
-                        <td class="p-4 text-slate-600">${r.reason}</td>
-                        <td class="p-4"><span class="px-2.5 py-1 rounded-full text-xs font-bold ${statusColor}">${r.status}</span></td>
-                        <td class="p-4 text-right space-x-1 manager-only">
-                            ${r.status === '待審核' ? `
-                                <button onclick="approveLeave(${r.id}, '核准')" class="bg-emerald-600 text-white text-xs px-2.5 py-1 rounded hover:bg-emerald-700">核准</button>
-                                <button onclick="approveLeave(${r.id}, '退回')" class="bg-rose-600 text-white text-xs px-2.5 py-1 rounded hover:bg-rose-700">退回</button>
-                            ` : '<span class="text-xs text-slate-400">已完成</span>'}
-                        </td>
-                    </tr>
-                `;
-            });
-            applyPermissions();
-        }
-
-        function approveLeave(id, status) {
-            const item = leaveRequests.find(r => r.id === id);
-            if(item) { item.status = status; renderAll(); }
-        }
-
-        // 加班管理渲染
-        function renderOT() {
-            const tbody = document.getElementById('otTableBody');
-            tbody.innerHTML = '';
-            otRequests.forEach(r => {
-                let statusColor = r.status === '核准' ? 'text-emerald-600 bg-emerald-50' : (r.status === '退回' ? 'text-rose-600 bg-rose-50' : 'text-amber-600 bg-amber-50');
-
-                tbody.innerHTML += `
-                    <tr>
-                        <td class="p-4 font-medium">${r.empName}</td>
-                        <td class="p-4">${r.date}</td>
-                        <td class="p-4 text-xs text-slate-500">${r.period}</td>
-                        <td class="p-4 font-semibold">${r.hours} hr</td>
-                        <td class="p-4"><span class="px-2 py-0.5 rounded text-xs border border-indigo-200 text-indigo-700">${r.type}</span></td>
-                        <td class="p-4 text-slate-600">${r.reason}</td>
-                        <td class="p-4"><span class="px-2.5 py-1 rounded-full text-xs font-bold ${statusColor}">${r.status}</span></td>
-                        <td class="p-4 text-right space-x-1 manager-only">
-                            ${r.status === '待審核' ? `
-                                <button onclick="approveOT(${r.id}, '核准')" class="bg-emerald-600 text-white text-xs px-2.5 py-1 rounded hover:bg-emerald-700">核准</button>
-                                <button onclick="approveOT(${r.id}, '退回')" class="bg-rose-600 text-white text-xs px-2.5 py-1 rounded hover:bg-rose-700">退回</button>
-                            ` : '<span class="text-xs text-slate-400">已完成</span>'}
-                        </td>
-                    </tr>
-                `;
-            });
-            applyPermissions();
-        }
-
-        function approveOT(id, status) {
-            const item = otRequests.find(r => r.id === id);
-            if(item) { item.status = status; renderAll(); }
-        }
-
-        // 6. Modal 控制與表單提交
-        function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
-        function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
-
-        function submitAddEmployee(e) {
+        function handleApply(e) {
             e.preventDefault();
-            const newEmp = {
-                id: document.getElementById('newEmpCode').value,
-                name: document.getElementById('newEmpName').value,
-                dept: document.getElementById('newEmpDept').value,
-                title: document.getElementById('newEmpTitle').value,
-                role: document.getElementById('newEmpRole').value,
-                hireDate: document.getElementById('newEmpDate').value,
-                status: '啟用'
-            };
-            employees.push(newEmp);
-            closeModal('addEmployeeModal');
-            renderEmployees();
-            alert('新增員工成功！');
-        }
-
-        function submitLeave(e) {
-            e.preventDefault();
-            const newLeave = {
-                id: Date.now(),
-                empName: currentUser.name.split(' ')[0],
-                type: document.getElementById('leaveType').value,
-                start: document.getElementById('leaveStart').value.replace('T', ' '),
-                end: document.getElementById('leaveEnd').value.replace('T', ' '),
-                hours: document.getElementById('leaveHours').value,
-                reason: document.getElementById('leaveReason').value,
+            const records = getRecords();
+            records.unshift({
+                id: Date.now().toString(),
+                userId: currentUser.id,
+                userName: currentUser.name,
+                category: document.getElementById('apply-category').value,
+                type: document.getElementById('apply-type').value,
+                start: document.getElementById('apply-start').value,
+                end: document.getElementById('apply-end').value,
+                hours: parseFloat(document.getElementById('apply-hours').value),
+                reason: document.getElementById('apply-reason').value,
                 status: '待審核'
-            };
-            leaveRequests.unshift(newLeave);
-            closeModal('leaveApplyModal');
-            renderAll();
-            alert('請假申請已送出！');
+            });
+            saveRecords(records);
+            alert('申請成功送出！');
+            e.target.reset();
+            toggleTypeOptions();
+            renderUserView();
         }
 
-        function submitOT(e) {
+        function renderUserView() {
+            const records = getRecords().filter(r => r.userId === currentUser.id);
+            const tbody = document.getElementById('user-records-tbody');
+            document.getElementById('print-user-header').innerText = `員工：${currentUser.name} | 列印日期：${new Date().toLocaleDateString()}`;
+
+            tbody.innerHTML = records.map(r => `
+                <tr class="border-b border-slate-100">
+                    <td class="p-2 font-medium">${r.category}</td>
+                    <td class="p-2">${r.type}</td>
+                    <td class="p-2 text-xs text-slate-500">${formatTime(r.start)} ~ ${formatTime(r.end)}</td>
+                    <td class="p-2">${r.hours}h</td>
+                    <td class="p-2">${r.reason}</td>
+                    <td class="p-2">${getStatusBadge(r.status)}</td>
+                    <td class="p-2 no-print">
+                        ${r.status === '待審核' ? `<button onclick="deleteRecord('${r.id}')" class="text-red-500 hover:text-red-700 text-xs">刪除</button>` : '-'}
+                    </td>
+                </tr>
+            `).join('') || `<tr><td colspan="7" class="p-4 text-center text-slate-400">尚無紀錄</td></tr>`;
+        }
+
+        function renderAdminView() {
+            const records = getRecords();
+            const users = getUsers();
+
+            document.getElementById('stat-total').innerText = records.length;
+            const totalLeave = records.filter(r => r.category === '請假' && r.status === '已核准').reduce((a, b) => a + b.hours, 0);
+            const totalOT = records.filter(r => r.category === '加班' && r.status === '已核准').reduce((a, b) => a + b.hours, 0);
+            document.getElementById('stat-leave-hours').innerText = `${totalLeave}h`;
+            document.getElementById('stat-overtime-hours').innerText = `${totalOT}h`;
+            document.getElementById('print-admin-date').innerText = `列印時間：${new Date().toLocaleString()}`;
+
+            // 紀錄總表
+            const tbody = document.getElementById('admin-records-tbody');
+            tbody.innerHTML = records.map(r => `
+                <tr class="border-b border-slate-100">
+                    <td class="p-2 font-medium">${r.userName}</td>
+                    <td class="p-2">${r.category}</td>
+                    <td class="p-2">${r.type}</td>
+                    <td class="p-2 text-xs text-slate-500">${formatTime(r.start)} ~ ${formatTime(r.end)}</td>
+                    <td class="p-2">${r.hours}h</td>
+                    <td class="p-2">${r.reason}</td>
+                    <td class="p-2">${getStatusBadge(r.status)}</td>
+                    <td class="p-2 no-print space-x-1">
+                        ${r.status === '待審核' ? `
+                            <button onclick="updateStatus('${r.id}', '已核准')" class="text-emerald-600 hover:underline text-xs">通過</button>
+                            <button onclick="updateStatus('${r.id}', '已駁回')" class="text-amber-600 hover:underline text-xs">駁回</button>
+                        ` : ''}
+                        <button onclick="deleteRecord('${r.id}')" class="text-red-500 hover:underline text-xs">刪除</button>
+                    </td>
+                </tr>
+            `).join('') || `<tr><td colspan="8" class="p-4 text-center text-slate-400">尚無紀錄</td></tr>`;
+
+            // 帳號總表
+            const userTbody = document.getElementById('admin-users-tbody');
+            userTbody.innerHTML = users.map(u => `
+                <tr class="border-b border-slate-100">
+                    <td class="p-2 font-medium">${u.name}</td>
+                    <td class="p-2">${u.username}</td>
+                    <td class="p-2">${u.role === 'admin' ? '管理員' : '員工'}</td>
+                    <td class="p-2 font-mono text-xs">${u.password}</td>
+                    <td class="p-2">
+                        ${u.id !== currentUser.id ? `<button onclick="deleteUser('${u.id}')" class="text-red-500 hover:underline text-xs">刪除帳號</button>` : '<span class="text-xs text-slate-300">目前使用中</span>'}
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        // 刪除單筆紀錄
+        function deleteRecord(id) {
+            if (!confirm('確定要刪除這筆紀錄嗎？')) return;
+            const records = getRecords().filter(r => r.id !== id);
+            saveRecords(records);
+            if (currentUser.role === 'admin') renderAdminView();
+            else renderUserView();
+        }
+
+        // 刪除員工帳號
+        function deleteUser(id) {
+            if (!confirm('確定要刪除此帳號嗎？')) return;
+            const users = getUsers().filter(u => u.id !== id);
+            saveUsers(users);
+            renderAdminView();
+        }
+
+        function updateStatus(id, newStatus) {
+            const records = getRecords();
+            const target = records.find(r => r.id === id);
+            if (target) {
+                target.status = newStatus;
+                saveRecords(records);
+                renderAdminView();
+            }
+        }
+
+        function handleAddUser(e) {
             e.preventDefault();
-            const newOT = {
-                id: Date.now(),
-                empName: currentUser.name.split(' ')[0],
-                date: document.getElementById('otDate').value,
-                period: `${document.getElementById('otStart').value} - ${document.getElementById('otEnd').value}`,
-                hours: document.getElementById('otHours').value,
-                type: document.getElementById('otType').value,
-                reason: document.getElementById('otReason').value,
-                status: '待審核'
-            };
-            otRequests.unshift(newOT);
-            closeModal('otApplyModal');
-            renderAll();
-            alert('加班申請已送出！');
+            const users = getUsers();
+            const username = document.getElementById('new-username').value.trim();
+            if (users.some(u => u.username === username)) return alert('帳號重複！');
+
+            users.push({
+                id: Date.now().toString(),
+                name: document.getElementById('new-name').value.trim(),
+                username: username,
+                password: document.getElementById('new-password').value.trim(),
+                role: 'employee'
+            });
+
+            saveUsers(users);
+            alert('建立成功！');
+            e.target.reset();
+            renderAdminView();
         }
 
-        // 7. Excel 匯出功能 (使用 SheetJS)
-        function exportExcel(type) {
-            const wb = XLSX.utils.book_new();
-
-            if (type === 'all' || type === 'employees') {
-                const wsEmp = XLSX.utils.json_to_sheet(employees);
-                XLSX.utils.book_append_sheet(wb, wsEmp, "員工名單");
-            }
-            if (type === 'all' || type === 'leave') {
-                const wsLeave = XLSX.utils.json_to_sheet(leaveRequests);
-                XLSX.utils.book_append_sheet(wb, wsLeave, "請假紀錄");
-            }
-            if (type === 'all' || type === 'overtime') {
-                const wsOT = XLSX.utils.json_to_sheet(otRequests);
-                XLSX.utils.book_append_sheet(wb, wsOT, "加班紀錄");
-            }
-
-            const fileName = `HR_Report_${type}_${new Date().toISOString().slice(0,10)}.xlsx`;
-            XLSX.writeFile(wb, fileName);
+        function switchAdminTab(tab) {
+            const isRecords = tab === 'records';
+            document.getElementById('admin-tab-records').classList.toggle('hidden', !isRecords);
+            document.getElementById('admin-tab-users').classList.toggle('hidden', isRecords);
+            document.getElementById('tab-btn-records').className = isRecords ? "py-2 px-4 font-bold border-b-2 border-indigo-600 text-indigo-600" : "py-2 px-4 font-bold border-b-2 border-transparent text-slate-500 hover:text-indigo-600";
+            document.getElementById('tab-btn-users').className = !isRecords ? "py-2 px-4 font-bold border-b-2 border-indigo-600 text-indigo-600" : "py-2 px-4 font-bold border-b-2 border-transparent text-slate-500 hover:text-indigo-600";
         }
 
-        // 初始化預設登入
-        window.onload = function() {
-            quickLogin('admin');
+        function getStatusBadge(status) {
+            if (status === '已核准') return `<span class="bg-emerald-50 text-emerald-700 text-xs px-2 py-0.5 rounded">已核准</span>`;
+            if (status === '已駁回') return `<span class="bg-red-50 text-red-700 text-xs px-2 py-0.5 rounded">已駁回</span>`;
+            return `<span class="bg-amber-50 text-amber-700 text-xs px-2 py-0.5 rounded">待審核</span>`;
+        }
+
+        function formatTime(str) { return str ? str.replace('T', ' ') : ''; }
+
+        function downloadCSV(dataArray, filename) {
+            if (!dataArray.length) return alert('無資料可匯出！');
+            let csv = "\uFEFF" + Object.keys(dataArray[0]).join(",") + "\r\n";
+            dataArray.forEach(row => {
+                csv += Object.values(row).map(v => `"${(v || '').toString().replace(/"/g, '""')}"`).join(",") + "\r\n";
+            });
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+            link.download = filename;
+            link.click();
+        }
+
+        function exportUserCSV() {
+            const exportData = getRecords().filter(r => r.userId === currentUser.id).map(r => ({
+                "姓名": r.userName, "類別": r.category, "項目": r.type, "開始": formatTime(r.start), "結束": formatTime(r.end), "時數": r.hours, "事由": r.reason, "狀態": r.status
+            }));
+            downloadCSV(exportData, `個人差勤紀錄_${currentUser.name}.csv`);
+        }
+
+        function exportAllCSV() {
+            const exportData = getRecords().map(r => ({
+                "姓名": r.userName, "類別": r.category, "項目": r.type, "開始": formatTime(r.start), "結束": formatTime(r.end), "時數": r.hours, "事由": r.reason, "狀態": r.status
+            }));
+            downloadCSV(exportData, `全體差勤明細表.csv`);
         }
     </script>
 </body>
