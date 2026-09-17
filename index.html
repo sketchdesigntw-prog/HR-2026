@@ -18,7 +18,7 @@
 </head>
 <body class="bg-slate-50 min-h-screen text-slate-800 font-sans">
 
-    <!-- 已填入您的 Apps Script 部署網址 -->
+    <!-- 已自動填入您的 Google Apps Script 部署網址 -->
     <script>
         const GAS_API_URL = "https://script.google.com/macros/s/AKfycbwknBfXSgzdjWC8VBCrrd7E2AejuCHSAe9E0Wv77VxbcuE4GaEaHecUXGW5e7sKFfHp/exec";
     </script>
@@ -67,7 +67,7 @@
                 <p class="font-bold text-slate-700">預設測試帳號：</p>
                 <p>• <strong>管理員：</strong> admin / admin123</p>
                 <p>• <strong>員工預設密碼：</strong> 123456</p>
-                <p>• <strong>工號：</strong> 李先生提供</p>
+                <p>• <strong>工號：</strong>李先生提供 TEL:0975590676</p>
             </div>
         </div>
 
@@ -76,7 +76,7 @@
             <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-100 no-print">
                 <div class="flex justify-between items-center mb-3">
                     <h3 class="text-base font-bold text-slate-700">新增請假 / 加班申請</h3>
-                    <span id="user-salary-info" class="text-xs text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded font-medium"></span>
+                    <span id="user-salary-info" class="text-xs text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded font-medium">月薪：$*** (已保密)</span>
                 </div>
                 <form onsubmit="handleApply(event)" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 text-sm" oninput="calculateLiveEstimate()">
                     <div>
@@ -120,7 +120,7 @@
                 <div class="flex justify-between items-center mb-3 no-print">
                     <h3 class="text-base font-bold text-slate-700">我的差勤紀錄與薪資影響</h3>
                     <div class="space-x-2">
-                        <button onclick="exportUserCSV()" class="bg-slate-100 text-slate-700 px-3 py-1.5 rounded text-xs hover:bg-slate-200">📥 匯出 CSV</button>
+                        <button onclick="exportUserCSV()" class="bg-indigo-50 text-indigo-700 px-3 py-1.5 rounded text-xs font-medium hover:bg-indigo-100">📥 匯出個人檔案 (傳給主管)</button>
                         <button onclick="window.print()" class="bg-slate-100 text-slate-700 px-3 py-1.5 rounded text-xs hover:bg-slate-200">🖨️ 列印個人表</button>
                     </div>
                 </div>
@@ -179,9 +179,11 @@
                 </div>
 
                 <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-100">
-                    <div class="flex justify-between items-center mb-3 no-print">
+                    <div class="flex flex-wrap justify-between items-center gap-2 mb-3 no-print">
                         <h3 class="text-base font-bold text-slate-700">全體員工雲端紀錄與薪資明細</h3>
-                        <div class="space-x-2">
+                        <div class="flex flex-wrap gap-2">
+                            <input type="file" id="admin-file-input" accept=".csv, .json" class="hidden" onchange="handleImportFile(event)">
+                            <button onclick="triggerFileInput()" class="bg-emerald-600 text-white px-3 py-1.5 rounded text-xs font-medium hover:bg-emerald-700 transition">📤 匯入員工檔案 (CSV)</button>
                             <button onclick="exportAllCSV()" class="bg-slate-100 text-slate-700 px-3 py-1.5 rounded text-xs hover:bg-slate-200">📥 全員匯出 CSV</button>
                             <button onclick="window.print()" class="bg-slate-100 text-slate-700 px-3 py-1.5 rounded text-xs hover:bg-slate-200">🖨️ 列印統計表</button>
                         </div>
@@ -237,7 +239,10 @@
                 </div>
 
                 <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-100">
-                    <h3 class="text-base font-bold text-slate-700 mb-3">📋 雲端員工帳號與薪資清單</h3>
+                    <div class="flex justify-between items-center mb-3">
+                        <h3 class="text-base font-bold text-slate-700">📋 雲端員工帳號與薪資清單</h3>
+                        <button onclick="toggleSalaryDisplay()" id="salary-toggle-btn" class="bg-slate-100 hover:bg-slate-200 text-slate-600 px-3 py-1 rounded text-xs font-medium border border-slate-200 transition">👁️ 顯示/隱藏薪資</button>
+                    </div>
                     <table class="w-full text-left text-sm border-collapse">
                         <thead>
                             <tr class="bg-slate-50 text-slate-500 border-b text-xs">
@@ -319,13 +324,21 @@
         </div>
     </div>
 
-    <!-- 前端對接邏輯 -->
+    <!-- 前端核心與邏輯 -->
     <script>
         let dbData = { companyName: '草圖設計工作室', users: [], records: [] };
         let currentUser = null;
+        let showSalary = false; // 預設隱藏薪資金額
 
         function showLoading() { document.getElementById('loading-overlay').classList.remove('hidden'); }
         function hideLoading() { document.getElementById('loading-overlay').classList.add('hidden'); }
+
+        function toggleSalaryDisplay() {
+            showSalary = !showSalary;
+            const btn = document.getElementById('salary-toggle-btn');
+            if (btn) btn.innerText = showSalary ? '🙈 隱藏薪資' : '👁️ 顯示薪資';
+            renderApp();
+        }
 
         async function fetchCloudData() {
             showLoading();
@@ -480,7 +493,9 @@
             const hourly = Math.round((currentUser.salary || 36000) / 240);
             const salaryBadge = document.getElementById('user-salary-info');
             if (salaryBadge) {
-                salaryBadge.innerText = `月薪：$${(currentUser.salary || 36000).toLocaleString()} 元 (推算時薪：$${hourly}/h)`;
+                salaryBadge.innerText = showSalary 
+                    ? `月薪：$${(currentUser.salary || 36000).toLocaleString()} 元 (推算時薪：$${hourly}/h)`
+                    : `月薪：$*** (已保密)`;
             }
 
             if (currentUser.role === 'admin') {
@@ -493,6 +508,113 @@
                 renderUserView();
             }
             calculateLiveEstimate();
+        }
+
+        function triggerFileInput() {
+            document.getElementById('admin-file-input').click();
+        }
+
+        function handleImportFile(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = async function(e) {
+                const text = e.target.result;
+                let importedRows = [];
+
+                try {
+                    if (file.name.endsWith('.json')) {
+                        importedRows = JSON.parse(text);
+                    } else {
+                        importedRows = parseCSV(text);
+                    }
+
+                    if (!Array.isArray(importedRows) || importedRows.length === 0) {
+                        alert('匯入檔案無有效資料！');
+                        return;
+                    }
+
+                    let addedCount = 0;
+                    showLoading();
+
+                    for (let row of importedRows) {
+                        const empId = row['工號'] || row.userEmpId || '';
+                        const name = row['姓名'] || row.userName || '未知';
+                        const category = row['類別'] || row.category || '請假';
+                        const type = row['項目'] || row.type || '事假';
+                        const start = row['開始'] || row.start || '';
+                        const end = row['結束'] || row.end || '';
+                        const hours = parseFloat(row['時數'] || row.hours || 0);
+                        const reason = row['事由'] || row.reason || '';
+                        const status = row['狀態'] || row.status || '待審核';
+
+                        const userObj = dbData.users.find(u => u.empId === empId || u.name === name);
+                        const userId = userObj ? userObj.id : ('import_' + Date.now());
+                        const salary = userObj ? userObj.salary : 36000;
+                        
+                        let amount = parseInt(row['試算影響金額(元)'] || row['試算金額'] || row.amount || 0);
+                        if (!amount && hours > 0) {
+                            amount = calculateLaborFee(category, type, hours, salary);
+                        }
+
+                        const isDuplicate = dbData.records.some(r => 
+                            (r.userEmpId === empId || r.userName === name) && 
+                            r.start === start && r.end === end && r.type === type
+                        );
+
+                        if (!isDuplicate && hours > 0) {
+                            const newPayload = {
+                                id: Date.now().toString() + Math.random().toString(36).substr(2, 4),
+                                userId: userId,
+                                userEmpId: empId,
+                                userName: name,
+                                category: category,
+                                type: type,
+                                start: start,
+                                end: end,
+                                hours: hours,
+                                reason: reason,
+                                status: status,
+                                amount: amount
+                            };
+
+                            await postToCloud('addRecord', { payload: newPayload });
+                            addedCount++;
+                        }
+                    }
+
+                    alert(`匯入完成！成功為您加入 ${addedCount} 筆新紀錄，並已依勞基法推算統計。`);
+                    renderAdminView();
+                } catch (err) {
+                    alert('檔案解析失敗，請確認檔案格式是否正確！' + err.message);
+                } finally {
+                    hideLoading();
+                    event.target.value = '';
+                }
+            };
+            reader.readAsText(file, 'UTF-8');
+        }
+
+        function parseCSV(text) {
+            const lines = text.split(/\r\n|\n/).filter(l => l.trim() !== '');
+            if (lines.length < 2) return [];
+
+            const headers = lines[0].replace(/^\uFEFF/, '').split(',').map(h => h.replace(/^"|"$/g, '').trim());
+            const result = [];
+
+            for (let i = 1; i < lines.length; i++) {
+                const matches = lines[i].match(/(".*?"|[^",\s]+)(?=\s*,|\s*$)/g) || lines[i].split(',');
+                if (!matches) continue;
+
+                const row = {};
+                headers.forEach((h, idx) => {
+                    let val = matches[idx] ? matches[idx].replace(/^"|"$/g, '').replace(/""/g, '"').trim() : '';
+                    row[h] = val;
+                });
+                result.push(row);
+            }
+            return result;
         }
 
         function openForgotPasswordModal() { document.getElementById('forgot-modal').classList.remove('hidden'); }
@@ -596,7 +718,8 @@
         function renderUserView() {
             const records = dbData.records.filter(r => String(r.userId) === String(currentUser.id));
             const tbody = document.getElementById('user-records-tbody');
-            document.getElementById('print-user-header').innerText = `員工工號：${currentUser.empId || ''} | 姓名：${currentUser.name} | 約定月薪：$${(currentUser.salary || 36000).toLocaleString()} 元 | 列印日期：${new Date().toLocaleDateString()}`;
+            const salaryPrintText = showSalary ? `$${(currentUser.salary || 36000).toLocaleString()} 元` : `$***`;
+            document.getElementById('print-user-header').innerText = `員工工號：${currentUser.empId || ''} | 姓名：${currentUser.name} | 約定月薪：${salaryPrintText} | 列印日期：${new Date().toLocaleDateString()}`;
 
             tbody.innerHTML = records.map(r => `
                 <tr class="border-b border-slate-100">
@@ -654,14 +777,17 @@
             const userTbody = document.getElementById('admin-users-tbody');
             userTbody.innerHTML = users.map(u => {
                 const hourly = Math.round((u.salary || 36000) / 240);
+                const salaryCell = showSalary ? `$${(u.salary || 36000).toLocaleString()} 元` : `$***`;
+                const hourlyCell = showSalary ? `$${hourly} / 小時` : `$***`;
+
                 return `
                 <tr class="border-b border-slate-100">
                     <td class="p-2 font-mono text-xs font-bold text-slate-600">${u.empId || '-'}</td>
                     <td class="p-2 font-medium">${u.name}</td>
                     <td class="p-2">${u.username}</td>
                     <td class="p-2">${u.role === 'admin' ? '管理員' : '員工'}</td>
-                    <td class="p-2 font-mono font-medium text-emerald-700">$${(u.salary || 36000).toLocaleString()} 元</td>
-                    <td class="p-2 font-mono text-xs text-slate-500">$${hourly} / 小時</td>
+                    <td class="p-2 font-mono font-medium text-emerald-700">${salaryCell}</td>
+                    <td class="p-2 font-mono text-xs text-slate-500">${hourlyCell}</td>
                     <td class="p-2 font-mono text-xs">${u.password}</td>
                     <td class="p-2 space-x-2">
                         <button onclick="adminEditSalary('${u.id}')" class="text-emerald-600 hover:underline text-xs">調薪</button>
