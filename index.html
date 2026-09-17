@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>差勤管理系統</title>
+    <title>企業差勤管理系統</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         @media print {
@@ -18,12 +18,16 @@
 </head>
 <body class="bg-slate-50 min-h-screen text-slate-800 font-sans">
 
-    <!-- 導覽列 -->
+    <!-- 頂部導覽列 -->
     <nav class="bg-indigo-600 text-white p-4 shadow-sm no-print flex justify-between items-center">
-        <h1 class="text-lg font-bold tracking-wide">🏢 企業差勤系統</h1>
-        <div id="nav-user-info" class="hidden flex items-center space-x-3 text-sm">
-            <span id="user-display-name" class="font-medium"></span>
-            <button onclick="logout()" class="bg-indigo-700 hover:bg-indigo-800 px-3 py-1 rounded transition">登出</button>
+        <h1 class="text-lg font-bold tracking-wide flex items-center space-x-2">
+            <span>🏢</span>
+            <span class="company-title">企業差勤系統</span>
+        </h1>
+        <div id="nav-user-info" class="hidden flex items-center space-x-2 text-sm">
+            <span id="user-display-name" class="font-medium mr-2"></span>
+            <button onclick="openPasswordModal()" class="bg-indigo-700 hover:bg-indigo-800 px-3 py-1 rounded text-xs transition">🔑 修改密碼</button>
+            <button onclick="logout()" class="bg-slate-700 hover:bg-slate-800 px-3 py-1 rounded text-xs transition">登出</button>
         </div>
     </nav>
 
@@ -31,11 +35,12 @@
 
         <!-- 1. 登入區塊 -->
         <div id="login-section" class="max-w-md mx-auto bg-white p-6 rounded-xl shadow-sm border border-slate-100 mt-12">
-            <h2 class="text-xl font-bold mb-4 text-center text-slate-700">使用者登入</h2>
+            <h2 class="text-xl font-bold mb-1 text-center text-slate-700 company-title">企業差勤系統</h2>
+            <p class="text-xs text-center text-slate-400 mb-5">請輸入帳號密碼登入</p>
             <form onsubmit="handleLogin(event)" class="space-y-3">
                 <div>
-                    <label class="block text-xs font-medium text-slate-600 mb-1">帳號</label>
-                    <input type="text" id="login-username" required class="w-full p-2 border rounded text-sm focus:ring-1 focus:ring-indigo-500 outline-none">
+                    <label class="block text-xs font-medium text-slate-600 mb-1">帳號 (工號)</label>
+                    <input type="text" id="login-username" placeholder="如: T9014 或 admin" required class="w-full p-2 border rounded text-sm focus:ring-1 focus:ring-indigo-500 outline-none">
                 </div>
                 <div>
                     <label class="block text-xs font-medium text-slate-600 mb-1">密碼</label>
@@ -43,9 +48,11 @@
                 </div>
                 <button type="submit" class="w-full bg-indigo-600 text-white py-2 rounded text-sm font-semibold hover:bg-indigo-700 transition">登入</button>
             </form>
-            <div class="mt-4 text-xs text-slate-400 bg-slate-50 p-2.5 rounded border border-slate-100">
-                <p>管理員預設：admin / admin123</p>
-                <p>一般員工預設：user1 / 123456</p>
+            <div class="mt-4 text-xs text-slate-500 bg-slate-50 p-3 rounded border border-slate-100 space-y-1">
+                <p class="font-bold text-slate-700">預設測試帳號：</p>
+                <p>• <strong>管理員：</strong> admin / admin123</p>
+                <p>• <strong>員工預設密碼皆為：</strong> 123456</p>
+                <p>• <strong>已內建員工工號：</strong> T9014 (姜美辰), T701 (戴葳葳), T801 (姚芳庭), T901 (林恩希), T914 (莊凱鈞)</p>
             </div>
         </div>
 
@@ -99,7 +106,8 @@
                 </div>
 
                 <div class="print-only mb-3">
-                    <h2 class="text-lg font-bold text-center">員工個人請假/加班統計明細</h2>
+                    <h2 class="text-lg font-bold text-center company-title">公司名稱</h2>
+                    <h3 class="text-md font-semibold text-center text-slate-700">員工個人請假/加班統計明細</h3>
                     <p id="print-user-header" class="text-xs text-slate-500 mt-1"></p>
                 </div>
 
@@ -126,12 +134,11 @@
         <div id="admin-section" class="hidden space-y-5">
             <div class="flex border-b border-slate-200 no-print text-sm">
                 <button onclick="switchAdminTab('records')" id="tab-btn-records" class="py-2 px-4 font-bold border-b-2 border-indigo-600 text-indigo-600">差勤審核與統計</button>
-                <button onclick="switchAdminTab('users')" id="tab-btn-users" class="py-2 px-4 font-bold border-b-2 border-transparent text-slate-500 hover:text-indigo-600">帳號密碼管理</button>
+                <button onclick="switchAdminTab('users')" id="tab-btn-users" class="py-2 px-4 font-bold border-b-2 border-transparent text-slate-500 hover:text-indigo-600">公司與帳號設定</button>
             </div>
 
             <!-- TAB 1: 差勤紀錄與審核 -->
             <div id="admin-tab-records" class="space-y-4">
-                <!-- 數據小卡 -->
                 <div class="grid grid-cols-3 gap-3 no-print text-center">
                     <div class="bg-white p-3 rounded-lg border border-slate-100">
                         <p class="text-xs text-slate-400">總申請件數</p>
@@ -157,7 +164,8 @@
                     </div>
 
                     <div class="print-only mb-3">
-                        <h2 class="text-lg font-bold text-center">全體員工差勤明細總表</h2>
+                        <h2 class="text-lg font-bold text-center company-title">公司名稱</h2>
+                        <h3 class="text-md font-semibold text-center text-slate-700">全體員工差勤明細總表</h3>
                         <p class="text-xs text-slate-400 text-right" id="print-admin-date"></p>
                     </div>
 
@@ -165,7 +173,8 @@
                         <table class="w-full text-left text-sm border-collapse">
                             <thead>
                                 <tr class="bg-slate-50 text-slate-500 border-b text-xs">
-                                    <th class="p-2">員工</th>
+                                    <th class="p-2">工號</th>
+                                    <th class="p-2">員工姓名</th>
                                     <th class="p-2">類別</th>
                                     <th class="p-2">項目</th>
                                     <th class="p-2">起迄時間</th>
@@ -181,23 +190,37 @@
                 </div>
             </div>
 
-            <!-- TAB 2: 帳號管理 -->
+            <!-- TAB 2: 公司名稱與帳號設定 -->
             <div id="admin-tab-users" class="hidden space-y-4 no-print">
+                
+                <!-- 修改公司名稱區塊 -->
                 <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-100">
-                    <h3 class="text-base font-bold text-slate-700 mb-3">新增員工帳號</h3>
-                    <form onsubmit="handleAddUser(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-3 text-sm">
-                        <input type="text" id="new-name" placeholder="員工姓名" required class="p-2 border rounded">
-                        <input type="text" id="new-username" placeholder="登入帳號" required class="p-2 border rounded">
-                        <input type="text" id="new-password" placeholder="預設密碼" required class="p-2 border rounded">
-                        <button type="submit" class="bg-indigo-600 text-white p-2 rounded font-medium hover:bg-indigo-700 transition">新增帳號</button>
+                    <h3 class="text-base font-bold text-slate-700 mb-3">🏢 公司名稱設定</h3>
+                    <form onsubmit="handleUpdateCompany(event)" class="flex gap-3 text-sm max-w-md">
+                        <input type="text" id="company-name-input" required placeholder="請輸入公司名稱" class="p-2 border rounded flex-1">
+                        <button type="submit" class="bg-indigo-600 text-white px-4 py-2 rounded font-medium hover:bg-indigo-700 transition">更新名稱</button>
                     </form>
                 </div>
 
+                <!-- 新增員工帳號區塊 -->
                 <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-100">
-                    <h3 class="text-base font-bold text-slate-700 mb-3">帳號清單</h3>
+                    <h3 class="text-base font-bold text-slate-700 mb-3">👤 新增員工帳號</h3>
+                    <form onsubmit="handleAddUser(event)" class="grid grid-cols-1 sm:grid-cols-5 gap-3 text-sm">
+                        <input type="text" id="new-empid" placeholder="員工工號 (如: T999)" required class="p-2 border rounded">
+                        <input type="text" id="new-name" placeholder="員工姓名" required class="p-2 border rounded">
+                        <input type="text" id="new-username" placeholder="登入帳號" required class="p-2 border rounded">
+                        <input type="text" id="new-password" placeholder="預設密碼" required class="p-2 border rounded">
+                        <button type="submit" class="bg-indigo-600 text-white p-2 rounded font-medium hover:bg-indigo-700 transition">新增員工</button>
+                    </form>
+                </div>
+
+                <!-- 帳號清單列表 -->
+                <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-100">
+                    <h3 class="text-base font-bold text-slate-700 mb-3">📋 員工帳號清單</h3>
                     <table class="w-full text-left text-sm border-collapse">
                         <thead>
                             <tr class="bg-slate-50 text-slate-500 border-b text-xs">
+                                <th class="p-2">工號</th>
                                 <th class="p-2">姓名</th>
                                 <th class="p-2">帳號</th>
                                 <th class="p-2">角色</th>
@@ -214,20 +237,62 @@
 
     </div>
 
+    <!-- 4. 修改密碼彈出視窗 (Modal) -->
+    <div id="password-modal" class="hidden fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4 z-50 no-print">
+        <div class="bg-white rounded-xl shadow-lg p-6 w-full max-w-sm border border-slate-100">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-base font-bold text-slate-800">變更個人密碼</h3>
+                <button onclick="closePasswordModal()" class="text-slate-400 hover:text-slate-600 text-lg font-bold">&times;</button>
+            </div>
+            <form onsubmit="handleChangePassword(event)" class="space-y-3 text-sm">
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">舊密碼</label>
+                    <input type="password" id="pwd-old" required class="w-full p-2 border rounded focus:ring-1 focus:ring-indigo-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">新密碼</label>
+                    <input type="password" id="pwd-new" required class="w-full p-2 border rounded focus:ring-1 focus:ring-indigo-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">確認新密碼</label>
+                    <input type="password" id="pwd-confirm" required class="w-full p-2 border rounded focus:ring-1 focus:ring-indigo-500 outline-none">
+                </div>
+                <div class="flex justify-end space-x-2 pt-2">
+                    <button type="button" onclick="closePasswordModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded text-xs font-medium">取消</button>
+                    <button type="submit" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded text-xs font-medium">儲存修改</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- JS 邏輯 -->
     <script>
         function initStorage() {
-            if (!localStorage.getItem('sys_users')) {
-                const defaultUsers = [
-                    { id: '1', username: 'admin', password: 'admin123', name: '系統管理員', role: 'admin' },
-                    { id: '2', username: 'user1', password: '123456', name: '張小明', role: 'employee' }
-                ];
+            if (!localStorage.getItem('sys_company_name')) {
+                localStorage.setItem('sys_company_name', '草圖設計工作室');
+            }
+
+            // 初始化帳號 (若尚未建立或舊版本資料缺少工號時升級)
+            const storedUsers = localStorage.getItem('sys_users');
+            let users = storedUsers ? JSON.parse(storedUsers) : [];
+
+            const defaultUsers = [
+                { id: '1', empId: 'ADMIN', username: 'admin', password: 'admin123', name: '系統管理員', role: 'admin' },
+                { id: '2', empId: 'T9014', username: 'T9014', password: '123456', name: '姜美辰', role: 'employee' },
+                { id: '3', empId: 'T701', username: 'T701', password: '123456', name: '戴葳葳', role: 'employee' },
+                { id: '4', empId: 'T801', username: 'T801', password: '123456', name: '姚芳庭', role: 'employee' },
+                { id: '5', empId: 'T901', username: 'T901', password: '123456', name: '林恩希', role: 'employee' },
+                { id: '6', empId: 'T914', username: 'T914', password: '123456', name: '莊凱鈞', role: 'employee' }
+            ];
+
+            if (!storedUsers || !users.some(u => u.empId)) {
                 localStorage.setItem('sys_users', JSON.stringify(defaultUsers));
             }
+
             if (!localStorage.getItem('sys_records')) {
                 const defaultRecords = [
-                    { id: '101', userId: '2', userName: '張小明', category: '請假', type: '事假', start: '2026-03-10T09:00', end: '2026-03-10T18:00', hours: 8, reason: '私人事務', status: '已核准' },
-                    { id: '102', userId: '2', userName: '張小明', category: '加班', type: '平日加班', start: '2026-03-12T18:00', end: '2026-03-12T21:00', hours: 3, reason: '專案趕工', status: '待審核' }
+                    { id: '101', userId: '2', userEmpId: 'T9014', userName: '姜美辰', category: '請假', type: '事假', start: '2026-03-10T09:00', end: '2026-03-10T18:00', hours: 8, reason: '私人事務', status: '已核准' },
+                    { id: '102', userId: '3', userEmpId: 'T701', userName: '戴葳葳', category: '加班', type: '平日加班', start: '2026-03-12T18:00', end: '2026-03-12T21:00', hours: 3, reason: '專案趕工', status: '待審核' }
                 ];
                 localStorage.setItem('sys_records', JSON.stringify(defaultRecords));
             }
@@ -237,20 +302,38 @@
 
         window.onload = function() {
             initStorage();
+            updateCompanyDisplay();
             toggleTypeOptions();
             checkSession();
         };
 
+        function getCompanyName() { return localStorage.getItem('sys_company_name') || '企業差勤系統'; }
         function getUsers() { return JSON.parse(localStorage.getItem('sys_users')) || []; }
         function getRecords() { return JSON.parse(localStorage.getItem('sys_records')) || []; }
         function saveRecords(data) { localStorage.setItem('sys_records', JSON.stringify(data)); }
         function saveUsers(data) { localStorage.setItem('sys_users', JSON.stringify(data)); }
 
+        function updateCompanyDisplay() {
+            const name = getCompanyName();
+            document.querySelectorAll('.company-title').forEach(el => el.innerText = name);
+            const input = document.getElementById('company-name-input');
+            if (input) input.value = name;
+        }
+
+        function handleUpdateCompany(e) {
+            e.preventDefault();
+            const newName = document.getElementById('company-name-input').value.trim();
+            if (!newName) return alert('公司名稱不能為空！');
+            localStorage.setItem('sys_company_name', newName);
+            updateCompanyDisplay();
+            alert('公司名稱更新成功！');
+        }
+
         function handleLogin(e) {
             e.preventDefault();
             const u = document.getElementById('login-username').value.trim();
             const p = document.getElementById('login-password').value.trim();
-            const user = getUsers().find(x => x.username === u && x.password === p);
+            const user = getUsers().find(x => (x.username === u || x.empId === u) && x.password === p);
 
             if (user) {
                 currentUser = user;
@@ -281,7 +364,7 @@
         function renderApp() {
             document.getElementById('login-section').classList.add('hidden');
             document.getElementById('nav-user-info').classList.remove('hidden');
-            document.getElementById('user-display-name').innerText = `${currentUser.name} (${currentUser.role === 'admin' ? '管理員' : '員工'})`;
+            document.getElementById('user-display-name').innerText = `${currentUser.name} (${currentUser.empId || ''}) [${currentUser.role === 'admin' ? '管理員' : '員工'}]`;
 
             if (currentUser.role === 'admin') {
                 document.getElementById('admin-section').classList.remove('hidden');
@@ -291,6 +374,53 @@
                 document.getElementById('employee-section').classList.remove('hidden');
                 document.getElementById('admin-section').classList.add('hidden');
                 renderUserView();
+            }
+        }
+
+        function openPasswordModal() { document.getElementById('password-modal').classList.remove('hidden'); }
+        function closePasswordModal() {
+            document.getElementById('password-modal').classList.add('hidden');
+            document.getElementById('pwd-old').value = '';
+            document.getElementById('pwd-new').value = '';
+            document.getElementById('pwd-confirm').value = '';
+        }
+
+        function handleChangePassword(e) {
+            e.preventDefault();
+            const oldPwd = document.getElementById('pwd-old').value.trim();
+            const newPwd = document.getElementById('pwd-new').value.trim();
+            const confirmPwd = document.getElementById('pwd-confirm').value.trim();
+
+            if (oldPwd !== currentUser.password) return alert('舊密碼錯誤！');
+            if (newPwd !== confirmPwd) return alert('兩次新密碼不一致！');
+            if (newPwd === oldPwd) return alert('新密碼不能與舊密碼相同！');
+
+            const users = getUsers();
+            const userInDb = users.find(u => u.id === currentUser.id);
+            if (userInDb) {
+                userInDb.password = newPwd;
+                currentUser.password = newPwd;
+                saveUsers(users);
+                sessionStorage.setItem('current_user', JSON.stringify(currentUser));
+                alert('密碼修改成功！');
+                closePasswordModal();
+                if (currentUser.role === 'admin') renderAdminView();
+            }
+        }
+
+        function adminResetPassword(userId) {
+            const users = getUsers();
+            const target = users.find(u => u.id === userId);
+            if (!target) return;
+
+            const newPwd = prompt(`請輸入 ${target.name} (${target.empId || target.username}) 的新密碼：`, target.password);
+            if (newPwd !== null) {
+                const trimmed = newPwd.trim();
+                if (!trimmed) return alert('密碼不能為空！');
+                target.password = trimmed;
+                saveUsers(users);
+                alert(`已成功將 ${target.name} 的密碼更新為：${trimmed}`);
+                renderAdminView();
             }
         }
 
@@ -315,6 +445,7 @@
             records.unshift({
                 id: Date.now().toString(),
                 userId: currentUser.id,
+                userEmpId: currentUser.empId || '',
                 userName: currentUser.name,
                 category: document.getElementById('apply-category').value,
                 type: document.getElementById('apply-type').value,
@@ -334,7 +465,7 @@
         function renderUserView() {
             const records = getRecords().filter(r => r.userId === currentUser.id);
             const tbody = document.getElementById('user-records-tbody');
-            document.getElementById('print-user-header').innerText = `員工：${currentUser.name} | 列印日期：${new Date().toLocaleDateString()}`;
+            document.getElementById('print-user-header').innerText = `員工工號：${currentUser.empId || ''} | 姓名：${currentUser.name} | 列印日期：${new Date().toLocaleDateString()}`;
 
             tbody.innerHTML = records.map(r => `
                 <tr class="border-b border-slate-100">
@@ -366,6 +497,7 @@
             const tbody = document.getElementById('admin-records-tbody');
             tbody.innerHTML = records.map(r => `
                 <tr class="border-b border-slate-100">
+                    <td class="p-2 font-mono text-xs text-slate-500">${r.userEmpId || '-'}</td>
                     <td class="p-2 font-medium">${r.userName}</td>
                     <td class="p-2">${r.category}</td>
                     <td class="p-2">${r.type}</td>
@@ -381,24 +513,25 @@
                         <button onclick="deleteRecord('${r.id}')" class="text-red-500 hover:underline text-xs">刪除</button>
                     </td>
                 </tr>
-            `).join('') || `<tr><td colspan="8" class="p-4 text-center text-slate-400">尚無紀錄</td></tr>`;
+            `).join('') || `<tr><td colspan="9" class="p-4 text-center text-slate-400">尚無紀錄</td></tr>`;
 
             // 帳號總表
             const userTbody = document.getElementById('admin-users-tbody');
             userTbody.innerHTML = users.map(u => `
                 <tr class="border-b border-slate-100">
+                    <td class="p-2 font-mono text-xs font-bold text-slate-600">${u.empId || '-'}</td>
                     <td class="p-2 font-medium">${u.name}</td>
                     <td class="p-2">${u.username}</td>
                     <td class="p-2">${u.role === 'admin' ? '管理員' : '員工'}</td>
                     <td class="p-2 font-mono text-xs">${u.password}</td>
-                    <td class="p-2">
-                        ${u.id !== currentUser.id ? `<button onclick="deleteUser('${u.id}')" class="text-red-500 hover:underline text-xs">刪除帳號</button>` : '<span class="text-xs text-slate-300">目前使用中</span>'}
+                    <td class="p-2 space-x-2">
+                        <button onclick="adminResetPassword('${u.id}')" class="text-indigo-600 hover:underline text-xs">改密碼</button>
+                        ${u.id !== currentUser.id ? `<button onclick="deleteUser('${u.id}')" class="text-red-500 hover:underline text-xs">刪除</button>` : '<span class="text-xs text-slate-300">使用中</span>'}
                     </td>
                 </tr>
             `).join('');
         }
 
-        // 刪除單筆紀錄
         function deleteRecord(id) {
             if (!confirm('確定要刪除這筆紀錄嗎？')) return;
             const records = getRecords().filter(r => r.id !== id);
@@ -407,7 +540,6 @@
             else renderUserView();
         }
 
-        // 刪除員工帳號
         function deleteUser(id) {
             if (!confirm('確定要刪除此帳號嗎？')) return;
             const users = getUsers().filter(u => u.id !== id);
@@ -428,11 +560,15 @@
         function handleAddUser(e) {
             e.preventDefault();
             const users = getUsers();
+            const empId = document.getElementById('new-empid').value.trim();
             const username = document.getElementById('new-username').value.trim();
-            if (users.some(u => u.username === username)) return alert('帳號重複！');
+
+            if (users.some(u => u.username === username)) return alert('登入帳號重複！');
+            if (users.some(u => u.empId === empId)) return alert('工號重複！');
 
             users.push({
                 id: Date.now().toString(),
+                empId: empId,
                 name: document.getElementById('new-name').value.trim(),
                 username: username,
                 password: document.getElementById('new-password').value.trim(),
@@ -440,7 +576,7 @@
             });
 
             saveUsers(users);
-            alert('建立成功！');
+            alert('員工帳號建立成功！');
             e.target.reset();
             renderAdminView();
         }
@@ -475,16 +611,16 @@
 
         function exportUserCSV() {
             const exportData = getRecords().filter(r => r.userId === currentUser.id).map(r => ({
-                "姓名": r.userName, "類別": r.category, "項目": r.type, "開始": formatTime(r.start), "結束": formatTime(r.end), "時數": r.hours, "事由": r.reason, "狀態": r.status
+                "工號": r.userEmpId || '', "姓名": r.userName, "類別": r.category, "項目": r.type, "開始": formatTime(r.start), "結束": formatTime(r.end), "時數": r.hours, "事由": r.reason, "狀態": r.status
             }));
-            downloadCSV(exportData, `個人差勤紀錄_${currentUser.name}.csv`);
+            downloadCSV(exportData, `個人差勤紀錄_${currentUser.empId}_${currentUser.name}.csv`);
         }
 
         function exportAllCSV() {
             const exportData = getRecords().map(r => ({
-                "姓名": r.userName, "類別": r.category, "項目": r.type, "開始": formatTime(r.start), "結束": formatTime(r.end), "時數": r.hours, "事由": r.reason, "狀態": r.status
+                "工號": r.userEmpId || '', "姓名": r.userName, "類別": r.category, "項目": r.type, "開始": formatTime(r.start), "結束": formatTime(r.end), "時數": r.hours, "事由": r.reason, "狀態": r.status
             }));
-            downloadCSV(exportData, `全體差勤明細表.csv`);
+            downloadCSV(exportData, `全體差勤明細表_${getCompanyName()}.csv`);
         }
     </script>
 </body>
