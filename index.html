@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>企業差勤與薪資計算系統</title>
+    <title>企業差勤與薪資管理系統</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         @media print {
@@ -18,6 +18,17 @@
 </head>
 <body class="bg-slate-50 min-h-screen text-slate-800 font-sans">
 
+    <!-- 已填入您的 Apps Script 部署網址 -->
+    <script>
+        const GAS_API_URL = "https://script.google.com/macros/s/AKfycbwknBfXSgzdjWC8VBCrrd7E2AejuCHSAe9E0Wv77VxbcuE4GaEaHecUXGW5e7sKFfHp/exec";
+    </script>
+
+    <!-- 全局讀取遮罩 -->
+    <div id="loading-overlay" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex flex-col items-center justify-center text-white space-y-3">
+        <div class="w-10 h-10 border-4 border-white border-t-transparent rounded-full animate-spin"></div>
+        <p class="text-sm font-medium tracking-wide">與雲端資料庫同步中，請稍候...</p>
+    </div>
+
     <!-- 頂部導覽列 -->
     <nav class="bg-indigo-600 text-white p-4 shadow-sm no-print flex justify-between items-center">
         <h1 class="text-lg font-bold tracking-wide flex items-center space-x-2">
@@ -26,6 +37,7 @@
         </h1>
         <div id="nav-user-info" class="hidden flex items-center space-x-2 text-sm">
             <span id="user-display-name" class="font-medium mr-2"></span>
+            <button onclick="fetchCloudData()" class="bg-indigo-500 hover:bg-indigo-700 px-2.5 py-1 rounded text-xs transition">🔄 重新整理</button>
             <button onclick="openPasswordModal()" class="bg-indigo-700 hover:bg-indigo-800 px-3 py-1 rounded text-xs transition">🔑 修改密碼</button>
             <button onclick="logout()" class="bg-slate-700 hover:bg-slate-800 px-3 py-1 rounded text-xs transition">登出</button>
         </div>
@@ -54,14 +66,13 @@
             <div class="mt-4 text-xs text-slate-500 bg-slate-50 p-3 rounded border border-slate-100 space-y-1">
                 <p class="font-bold text-slate-700">預設測試帳號：</p>
                 <p>• <strong>管理員：</strong> admin / admin123</p>
-                <p>• <strong>員工預設密碼皆為：</strong> 123456</p>
-                <p>• <strong>內建工號：</strong> 李先生提供</p>
+                <p>• <strong>員工預設密碼：</strong> 123456</p>
+                <p>• <strong>工號：</strong> 李先生提供</p>
             </div>
         </div>
 
         <!-- 2. 員工操作區塊 -->
         <div id="employee-section" class="hidden space-y-5">
-            <!-- 填寫申請表單 -->
             <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-100 no-print">
                 <div class="flex justify-between items-center mb-3">
                     <h3 class="text-base font-bold text-slate-700">新增請假 / 加班申請</h3>
@@ -95,20 +106,16 @@
                         <label class="block text-xs text-slate-500 mb-1">事由說明</label>
                         <input type="text" id="apply-reason" required class="w-full p-2 border rounded" placeholder="請填寫簡短事由">
                     </div>
-                    
-                    <!-- 即時薪資估算試算區塊 -->
                     <div class="sm:col-span-2 md:col-span-3 bg-slate-50 p-3 rounded-lg border border-slate-100 flex justify-between items-center text-xs">
                         <span class="text-slate-500">⚖️ 依勞基法即時試算：</span>
                         <span id="live-estimate-badge" class="font-bold text-sm text-slate-700">請輸入金額與時數</span>
                     </div>
-
                     <div class="sm:col-span-2 md:col-span-3 pt-1">
-                        <button type="submit" class="bg-emerald-600 text-white px-5 py-2 rounded text-sm font-medium hover:bg-emerald-700 transition">送出申請</button>
+                        <button type="submit" class="bg-emerald-600 text-white px-5 py-2 rounded text-sm font-medium hover:bg-emerald-700 transition">送出申請至雲端</button>
                     </div>
                 </form>
             </div>
 
-            <!-- 個人歷史列表 -->
             <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-100">
                 <div class="flex justify-between items-center mb-3 no-print">
                     <h3 class="text-base font-bold text-slate-700">我的差勤紀錄與薪資影響</h3>
@@ -151,9 +158,7 @@
                 <button onclick="switchAdminTab('users')" id="tab-btn-users" class="py-2 px-4 font-bold border-b-2 border-transparent text-slate-500 hover:text-indigo-600">公司與帳號薪資設定</button>
             </div>
 
-            <!-- TAB 1: 差勤紀錄與審核 -->
             <div id="admin-tab-records" class="space-y-4">
-                <!-- 數據卡片 -->
                 <div class="grid grid-cols-2 md:grid-cols-4 gap-3 no-print text-center">
                     <div class="bg-white p-3 rounded-lg border border-slate-100">
                         <p class="text-xs text-slate-400">總申請件數</p>
@@ -175,7 +180,7 @@
 
                 <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-100">
                     <div class="flex justify-between items-center mb-3 no-print">
-                        <h3 class="text-base font-bold text-slate-700">全體員工紀錄與薪資影響明細</h3>
+                        <h3 class="text-base font-bold text-slate-700">全體員工雲端紀錄與薪資明細</h3>
                         <div class="space-x-2">
                             <button onclick="exportAllCSV()" class="bg-slate-100 text-slate-700 px-3 py-1.5 rounded text-xs hover:bg-slate-200">📥 全員匯出 CSV</button>
                             <button onclick="window.print()" class="bg-slate-100 text-slate-700 px-3 py-1.5 rounded text-xs hover:bg-slate-200">🖨️ 列印統計表</button>
@@ -210,7 +215,6 @@
                 </div>
             </div>
 
-            <!-- TAB 2: 公司名稱與帳號薪資設定 -->
             <div id="admin-tab-users" class="hidden space-y-4 no-print">
                 <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-100">
                     <h3 class="text-base font-bold text-slate-700 mb-3">🏢 公司名稱設定</h3>
@@ -233,7 +237,7 @@
                 </div>
 
                 <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-100">
-                    <h3 class="text-base font-bold text-slate-700 mb-3">📋 員工帳號與薪資清單 (月薪/推算時薪)</h3>
+                    <h3 class="text-base font-bold text-slate-700 mb-3">📋 雲端員工帳號與薪資清單</h3>
                     <table class="w-full text-left text-sm border-collapse">
                         <thead>
                             <tr class="bg-slate-50 text-slate-500 border-b text-xs">
@@ -242,7 +246,7 @@
                                 <th class="p-2">帳號</th>
                                 <th class="p-2">角色</th>
                                 <th class="p-2">約定月薪</th>
-                                <th class="p-2">推算時薪 (月薪/240)</th>
+                                <th class="p-2">推算時薪</th>
                                 <th class="p-2">密碼</th>
                                 <th class="p-2">操作</th>
                             </tr>
@@ -251,12 +255,11 @@
                     </table>
                 </div>
             </div>
-
         </div>
 
     </div>
 
-    <!-- 4. 修改密碼彈出視窗 -->
+    <!-- Modals -->
     <div id="password-modal" class="hidden fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4 z-50 no-print">
         <div class="bg-white rounded-xl shadow-lg p-6 w-full max-w-sm border border-slate-100">
             <div class="flex justify-between items-center mb-4">
@@ -284,7 +287,6 @@
         </div>
     </div>
 
-    <!-- 5. 忘記密碼彈出視窗 -->
     <div id="forgot-modal" class="hidden fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4 z-50 no-print">
         <div class="bg-white rounded-xl shadow-lg p-6 w-full max-w-sm border border-slate-100">
             <div class="flex justify-between items-center mb-3">
@@ -317,95 +319,87 @@
         </div>
     </div>
 
-    <!-- JS 邏輯 -->
+    <!-- 前端對接邏輯 -->
     <script>
-        function initStorage() {
-            if (!localStorage.getItem('sys_company_name')) {
-                localStorage.setItem('sys_company_name', '草圖設計工作室');
-            }
+        let dbData = { companyName: '草圖設計工作室', users: [], records: [] };
+        let currentUser = null;
 
-            const storedUsers = localStorage.getItem('sys_users');
-            let users = storedUsers ? JSON.parse(storedUsers) : [];
+        function showLoading() { document.getElementById('loading-overlay').classList.remove('hidden'); }
+        function hideLoading() { document.getElementById('loading-overlay').classList.add('hidden'); }
 
-            const defaultUsers = [
-                { id: '1', empId: 'ADMIN', username: 'admin', password: 'admin123', name: '系統管理員', role: 'admin', salary: 50000 },
-                { id: '2', empId: 'T9014', username: 'T9014', password: '123456', name: '姜美辰', role: 'employee', salary: 38000 },
-                { id: '3', empId: 'T701', username: 'T701', password: '123456', name: '戴葳葳', role: 'employee', salary: 36000 },
-                { id: '4', empId: 'T801', username: 'T801', password: '123456', name: '姚芳庭', role: 'employee', salary: 36000 },
-                { id: '5', empId: 'T901', username: 'T901', password: '123456', name: '林恩希', role: 'employee', salary: 36000 },
-                { id: '6', empId: 'T914', username: 'T914', password: '123456', name: '莊凱鈞', role: 'employee', salary: 38000 }
-            ];
-
-            if (!storedUsers || !users.some(u => u.salary)) {
-                localStorage.setItem('sys_users', JSON.stringify(defaultUsers));
-            }
-
-            if (!localStorage.getItem('sys_records')) {
-                const defaultRecords = [
-                    { id: '101', userId: '2', userEmpId: 'T9014', userName: '姜美辰', category: '請假', type: '事假', start: '2026-03-10T09:00', end: '2026-03-10T18:00', hours: 8, reason: '私人事務', status: '已核准', amount: -1267 },
-                    { id: '102', userId: '3', userEmpId: 'T701', userName: '戴葳葳', category: '加班', type: '平日加班', start: '2026-03-12T18:00', end: '2026-03-12T21:00', hours: 3, reason: '專案趕工', status: '待審核', amount: 676 }
-                ];
-                localStorage.setItem('sys_records', JSON.stringify(defaultRecords));
+        async function fetchCloudData() {
+            showLoading();
+            try {
+                const res = await fetch(`${GAS_API_URL}?action=getData`);
+                const json = await res.json();
+                if (json.status === 'success') {
+                    dbData.companyName = json.companyName;
+                    dbData.users = json.users;
+                    dbData.records = json.records;
+                    updateCompanyDisplay();
+                    if (currentUser) {
+                        currentUser = dbData.users.find(u => u.id === currentUser.id) || currentUser;
+                        sessionStorage.setItem('current_user', JSON.stringify(currentUser));
+                        renderApp();
+                    }
+                } else {
+                    alert('讀取雲端資料失敗：' + json.message);
+                }
+            } catch (err) {
+                alert('無法連接至雲端資料庫，請檢查網路！');
+            } finally {
+                hideLoading();
             }
         }
 
-        let currentUser = null;
+        async function postToCloud(action, payload = {}) {
+            showLoading();
+            try {
+                const res = await fetch(GAS_API_URL, {
+                    method: 'POST',
+                    body: JSON.stringify({ action, ...payload })
+                });
+                const json = await res.json();
+                if (json.status === 'success') {
+                    await fetchCloudData();
+                    return true;
+                } else {
+                    alert('操作失敗：' + json.message);
+                    return false;
+                }
+            } catch (err) {
+                alert('發送雲端請求失敗，請稍後重試！');
+                return false;
+            } finally {
+                hideLoading();
+            }
+        }
 
         window.onload = function() {
-            initStorage();
-            updateCompanyDisplay();
             toggleTypeOptions();
-            checkSession();
+            fetchCloudData().then(() => {
+                checkSession();
+            });
         };
 
-        function getCompanyName() { return localStorage.getItem('sys_company_name') || '企業差勤系統'; }
-        function getUsers() { return JSON.parse(localStorage.getItem('sys_users')) || []; }
-        function getRecords() { return JSON.parse(localStorage.getItem('sys_records')) || []; }
-        function saveRecords(data) { localStorage.setItem('sys_records', JSON.stringify(data)); }
-        function saveUsers(data) { localStorage.setItem('sys_users', JSON.stringify(data)); }
-
-        // 勞基法核心計算邏輯
         function calculateLaborFee(category, type, hours, monthlySalary) {
             const hourlyRate = (monthlySalary || 36000) / 240;
             let amount = 0;
-
             if (category === '請假') {
-                if (type === '事假') {
-                    amount = -(hourlyRate * hours); // 扣全薪
-                } else if (type === '病假') {
-                    amount = -(hourlyRate * 0.5 * hours); // 扣半薪
-                } else {
-                    amount = 0; // 特休、婚假、產假、公假、喪假等全薪照給
-                }
+                if (type === '事假') amount = -(hourlyRate * hours);
+                else if (type === '病假') amount = -(hourlyRate * 0.5 * hours);
             } else if (category === '加班') {
                 if (type === '平日加班') {
-                    if (hours <= 2) {
-                        amount = hours * hourlyRate * (4/3);
-                    } else {
-                        amount = (2 * hourlyRate * (4/3)) + ((hours - 2) * hourlyRate * (5/3));
-                    }
+                    amount = hours <= 2 ? hours * hourlyRate * (4/3) : (2 * hourlyRate * (4/3)) + ((hours - 2) * hourlyRate * (5/3));
                 } else if (type === '休息日加班') {
-                    if (hours <= 2) {
-                        amount = hours * hourlyRate * (4/3);
-                    } else if (hours <= 8) {
-                        amount = (2 * hourlyRate * (4/3)) + ((hours - 2) * hourlyRate * (5/3));
-                    } else {
-                        amount = (2 * hourlyRate * (4/3)) + (6 * hourlyRate * (5/3)) + ((hours - 8) * hourlyRate * (8/3));
-                    }
-                } else if (type === '假日加班' || type === '國定假日加班') {
-                    if (hours <= 8) {
-                        amount = hours * hourlyRate * 1.0; // 加發1倍時薪
-                    } else if (hours <= 10) {
-                        amount = (8 * hourlyRate * 1.0) + ((hours - 8) * hourlyRate * (4/3));
-                    } else {
-                        amount = (8 * hourlyRate * 1.0) + (2 * hourlyRate * (4/3)) + ((hours - 10) * hourlyRate * (5/3));
-                    }
+                    amount = hours <= 2 ? hours * hourlyRate * (4/3) : hours <= 8 ? (2 * hourlyRate * (4/3)) + ((hours - 2) * hourlyRate * (5/3)) : (2 * hourlyRate * (4/3)) + (6 * hourlyRate * (5/3)) + ((hours - 8) * hourlyRate * (8/3));
+                } else {
+                    amount = hours <= 8 ? hours * hourlyRate * 1.0 : hours <= 10 ? (8 * hourlyRate * 1.0) + ((hours - 8) * hourlyRate * (4/3)) : (8 * hourlyRate * 1.0) + (2 * hourlyRate * (4/3)) + ((hours - 10) * hourlyRate * (5/3));
                 }
             }
             return Math.round(amount);
         }
 
-        // 表單即時試算顯示
         function calculateLiveEstimate() {
             if (!currentUser) return;
             const category = document.getElementById('apply-category').value;
@@ -418,7 +412,6 @@
                 badge.innerText = "請輸入有效時數";
                 return;
             }
-
             const amount = calculateLaborFee(category, type, hours, currentUser.salary);
             if (amount > 0) {
                 badge.className = "font-bold text-sm text-emerald-600";
@@ -433,26 +426,24 @@
         }
 
         function updateCompanyDisplay() {
-            const name = getCompanyName();
-            document.querySelectorAll('.company-title').forEach(el => el.innerText = name);
+            document.querySelectorAll('.company-title').forEach(el => el.innerText = dbData.companyName);
             const input = document.getElementById('company-name-input');
-            if (input) input.value = name;
+            if (input) input.value = dbData.companyName;
         }
 
-        function handleUpdateCompany(e) {
+        async function handleUpdateCompany(e) {
             e.preventDefault();
             const newName = document.getElementById('company-name-input').value.trim();
-            if (!newName) return alert('公司名稱不能為空！');
-            localStorage.setItem('sys_company_name', newName);
-            updateCompanyDisplay();
-            alert('公司名稱更新成功！');
+            if (await postToCloud('updateCompanyName', { companyName: newName })) {
+                alert('公司名稱已成功更新至雲端！');
+            }
         }
 
         function handleLogin(e) {
             e.preventDefault();
             const u = document.getElementById('login-username').value.trim();
             const p = document.getElementById('login-password').value.trim();
-            const user = getUsers().find(x => (x.username === u || x.empId === u) && x.password === p);
+            const user = dbData.users.find(x => (x.username === u || x.empId === u) && x.password === p);
 
             if (user) {
                 currentUser = user;
@@ -466,7 +457,8 @@
         function checkSession() {
             const saved = sessionStorage.getItem('current_user');
             if (saved) {
-                currentUser = JSON.parse(saved);
+                const parsed = JSON.parse(saved);
+                currentUser = dbData.users.find(u => u.id === parsed.id) || parsed;
                 renderApp();
             }
         }
@@ -504,14 +496,9 @@
         }
 
         function openForgotPasswordModal() { document.getElementById('forgot-modal').classList.remove('hidden'); }
-        function closeForgotPasswordModal() {
-            document.getElementById('forgot-modal').classList.add('hidden');
-            document.getElementById('forgot-username').value = '';
-            document.getElementById('forgot-name').value = '';
-            document.getElementById('forgot-new-pwd').value = '';
-            document.getElementById('forgot-confirm-pwd').value = '';
-        }
-        function handleResetPassword(e) {
+        function closeForgotPasswordModal() { document.getElementById('forgot-modal').classList.add('hidden'); }
+
+        async function handleResetPassword(e) {
             e.preventDefault();
             const account = document.getElementById('forgot-username').value.trim();
             const name = document.getElementById('forgot-name').value.trim();
@@ -519,25 +506,16 @@
             const confirmPwd = document.getElementById('forgot-confirm-pwd').value.trim();
 
             if (newPwd !== confirmPwd) return alert('兩次新密碼不一致！');
-            const users = getUsers();
-            const target = users.find(u => (u.username === account || u.empId === account) && u.name === name);
-            if (!target) return alert('身分核對失敗！查無對應之帳號/工號與姓名。');
-
-            target.password = newPwd;
-            saveUsers(users);
-            alert(`身分核對成功！${target.name} 的密碼已重設完成，請使用新密碼登入。`);
-            closeForgotPasswordModal();
+            if (await postToCloud('resetPasswordByForgot', { account, name, newPassword: newPwd })) {
+                alert('密碼已成功重設！請使用新密碼登入。');
+                closeForgotPasswordModal();
+            }
         }
 
         function openPasswordModal() { document.getElementById('password-modal').classList.remove('hidden'); }
-        function closePasswordModal() {
-            document.getElementById('password-modal').classList.add('hidden');
-            document.getElementById('pwd-old').value = '';
-            document.getElementById('pwd-new').value = '';
-            document.getElementById('pwd-confirm').value = '';
-        }
+        function closePasswordModal() { document.getElementById('password-modal').classList.add('hidden'); }
 
-        function handleChangePassword(e) {
+        async function handleChangePassword(e) {
             e.preventDefault();
             const oldPwd = document.getElementById('pwd-old').value.trim();
             const newPwd = document.getElementById('pwd-new').value.trim();
@@ -545,50 +523,28 @@
 
             if (oldPwd !== currentUser.password) return alert('舊密碼錯誤！');
             if (newPwd !== confirmPwd) return alert('兩次新密碼不一致！');
-            if (newPwd === oldPwd) return alert('新密碼不能與舊密碼相同！');
 
-            const users = getUsers();
-            const userInDb = users.find(u => u.id === currentUser.id);
-            if (userInDb) {
-                userInDb.password = newPwd;
-                currentUser.password = newPwd;
-                saveUsers(users);
-                sessionStorage.setItem('current_user', JSON.stringify(currentUser));
-                alert('密碼修改成功！');
+            if (await postToCloud('updatePassword', { userId: currentUser.id, newPassword: newPwd })) {
+                alert('個人密碼修改成功！');
                 closePasswordModal();
-                if (currentUser.role === 'admin') renderAdminView();
             }
         }
 
-        function adminResetPassword(userId) {
-            const users = getUsers();
-            const target = users.find(u => u.id === userId);
+        async function adminResetPassword(userId) {
+            const target = dbData.users.find(u => u.id === userId);
             if (!target) return;
-
-            const newPwd = prompt(`請輸入 ${target.name} (${target.empId || target.username}) 的新密碼：`, target.password);
-            if (newPwd !== null) {
-                const trimmed = newPwd.trim();
-                if (!trimmed) return alert('密碼不能為空！');
-                target.password = trimmed;
-                saveUsers(users);
-                alert(`已成功將 ${target.name} 的密碼更新為：${trimmed}`);
-                renderAdminView();
+            const newPwd = prompt(`請輸入 ${target.name} 的新密碼：`, target.password);
+            if (newPwd && newPwd.trim()) {
+                await postToCloud('updatePassword', { userId: target.id, newPassword: newPwd.trim() });
             }
         }
 
-        function adminEditSalary(userId) {
-            const users = getUsers();
-            const target = users.find(u => u.id === userId);
+        async function adminEditSalary(userId) {
+            const target = dbData.users.find(u => u.id === userId);
             if (!target) return;
-
             const newSal = prompt(`請輸入 ${target.name} 的約定月薪金額：`, target.salary || 36000);
-            if (newSal !== null) {
-                const val = parseFloat(newSal);
-                if (isNaN(val) || val < 0) return alert('請輸入有效金額！');
-                target.salary = val;
-                saveUsers(users);
-                alert(`已將 ${target.name} 的月薪更新為：$${val.toLocaleString()} 元`);
-                renderAdminView();
+            if (newSal !== null && !isNaN(parseFloat(newSal))) {
+                await postToCloud('updateSalary', { userId: target.id, salary: parseFloat(newSal) });
             }
         }
 
@@ -607,15 +563,14 @@
             });
         }
 
-        function handleApply(e) {
+        async function handleApply(e) {
             e.preventDefault();
-            const records = getRecords();
             const category = document.getElementById('apply-category').value;
             const type = document.getElementById('apply-type').value;
             const hours = parseFloat(document.getElementById('apply-hours').value);
             const amount = calculateLaborFee(category, type, hours, currentUser.salary);
 
-            records.unshift({
+            const payload = {
                 id: Date.now().toString(),
                 userId: currentUser.id,
                 userEmpId: currentUser.empId || '',
@@ -628,18 +583,18 @@
                 reason: document.getElementById('apply-reason').value,
                 status: '待審核',
                 amount: amount
-            });
+            };
 
-            saveRecords(records);
-            alert('申請成功送出！');
-            e.target.reset();
-            toggleTypeOptions();
-            renderUserView();
-            calculateLiveEstimate();
+            if (await postToCloud('addRecord', { payload })) {
+                alert('申請已成功送出至雲端！');
+                e.target.reset();
+                toggleTypeOptions();
+                calculateLiveEstimate();
+            }
         }
 
         function renderUserView() {
-            const records = getRecords().filter(r => r.userId === currentUser.id);
+            const records = dbData.records.filter(r => String(r.userId) === String(currentUser.id));
             const tbody = document.getElementById('user-records-tbody');
             document.getElementById('print-user-header').innerText = `員工工號：${currentUser.empId || ''} | 姓名：${currentUser.name} | 約定月薪：$${(currentUser.salary || 36000).toLocaleString()} 元 | 列印日期：${new Date().toLocaleDateString()}`;
 
@@ -660,13 +615,13 @@
         }
 
         function renderAdminView() {
-            const records = getRecords();
-            const users = getUsers();
+            const records = dbData.records;
+            const users = dbData.users;
 
             document.getElementById('stat-total').innerText = records.length;
-            const approvedRecords = records.filter(r => r.status === '已核准');
-            const totalOTPay = approvedRecords.filter(r => r.amount > 0).reduce((a, b) => a + b.amount, 0);
-            const totalDeduct = approvedRecords.filter(r => r.amount < 0).reduce((a, b) => a + Math.abs(b.amount), 0);
+            const approved = records.filter(r => r.status === '已核准');
+            const totalOTPay = approved.filter(r => r.amount > 0).reduce((a, b) => a + b.amount, 0);
+            const totalDeduct = approved.filter(r => r.amount < 0).reduce((a, b) => a + Math.abs(b.amount), 0);
             const netSalary = totalOTPay - totalDeduct;
 
             document.getElementById('stat-overtime-pay').innerText = `+$${totalOTPay.toLocaleString()}`;
@@ -674,7 +629,6 @@
             document.getElementById('stat-net-salary').innerText = `${netSalary >= 0 ? '+' : ''}$${netSalary.toLocaleString()}`;
             document.getElementById('print-admin-date').innerText = `列印時間：${new Date().toLocaleString()}`;
 
-            // 紀錄總表
             const tbody = document.getElementById('admin-records-tbody');
             tbody.innerHTML = records.map(r => `
                 <tr class="border-b border-slate-100">
@@ -697,7 +651,6 @@
                 </tr>
             `).join('') || `<tr><td colspan="10" class="p-4 text-center text-slate-400">尚無紀錄</td></tr>`;
 
-            // 帳號總表
             const userTbody = document.getElementById('admin-users-tbody');
             userTbody.innerHTML = users.map(u => {
                 const hourly = Math.round((u.salary || 36000) / 240);
@@ -725,42 +678,30 @@
             return `<span class="text-red-500">-$${Math.abs(amount).toLocaleString()}</span>`;
         }
 
-        function deleteRecord(id) {
+        async function deleteRecord(id) {
             if (!confirm('確定要刪除這筆紀錄嗎？')) return;
-            const records = getRecords().filter(r => r.id !== id);
-            saveRecords(records);
-            if (currentUser.role === 'admin') renderAdminView();
-            else renderUserView();
+            await postToCloud('deleteRecord', { id });
         }
 
-        function deleteUser(id) {
+        async function deleteUser(id) {
             if (!confirm('確定要刪除此帳號嗎？')) return;
-            const users = getUsers().filter(u => u.id !== id);
-            saveUsers(users);
-            renderAdminView();
+            await postToCloud('deleteUser', { userId: id });
         }
 
-        function updateStatus(id, newStatus) {
-            const records = getRecords();
-            const target = records.find(r => r.id === id);
-            if (target) {
-                target.status = newStatus;
-                saveRecords(records);
-                renderAdminView();
-            }
+        async function updateStatus(id, newStatus) {
+            await postToCloud('updateStatus', { id, status: newStatus });
         }
 
-        function handleAddUser(e) {
+        async function handleAddUser(e) {
             e.preventDefault();
-            const users = getUsers();
             const empId = document.getElementById('new-empid').value.trim();
             const username = document.getElementById('new-username').value.trim();
             const salary = parseFloat(document.getElementById('new-salary').value) || 36000;
 
-            if (users.some(u => u.username === username)) return alert('登入帳號重複！');
-            if (users.some(u => u.empId === empId)) return alert('工號重複！');
+            if (dbData.users.some(u => u.username === username)) return alert('登入帳號重複！');
+            if (dbData.users.some(u => u.empId === empId)) return alert('工號重複！');
 
-            users.push({
+            const user = {
                 id: Date.now().toString(),
                 empId: empId,
                 name: document.getElementById('new-name').value.trim(),
@@ -768,12 +709,12 @@
                 password: document.getElementById('new-password').value.trim(),
                 salary: salary,
                 role: 'employee'
-            });
+            };
 
-            saveUsers(users);
-            alert('員工帳號與薪資建立成功！');
-            e.target.reset();
-            renderAdminView();
+            if (await postToCloud('addUser', { user })) {
+                alert('員工建立成功！');
+                e.target.reset();
+            }
         }
 
         function switchAdminTab(tab) {
@@ -805,17 +746,17 @@
         }
 
         function exportUserCSV() {
-            const exportData = getRecords().filter(r => r.userId === currentUser.id).map(r => ({
+            const exportData = dbData.records.filter(r => String(r.userId) === String(currentUser.id)).map(r => ({
                 "工號": r.userEmpId || '', "姓名": r.userName, "類別": r.category, "項目": r.type, "開始": formatTime(r.start), "結束": formatTime(r.end), "時數": r.hours, "事由": r.reason, "試算影響金額(元)": r.amount || 0, "狀態": r.status
             }));
             downloadCSV(exportData, `個人差勤明細表_${currentUser.empId}_${currentUser.name}.csv`);
         }
 
         function exportAllCSV() {
-            const exportData = getRecords().map(r => ({
+            const exportData = dbData.records.map(r => ({
                 "工號": r.userEmpId || '', "姓名": r.userName, "類別": r.category, "項目": r.type, "開始": formatTime(r.start), "結束": formatTime(r.end), "時數": r.hours, "事由": r.reason, "試算影響金額(元)": r.amount || 0, "狀態": r.status
             }));
-            downloadCSV(exportData, `全體差勤薪資明細總表_${getCompanyName()}.csv`);
+            downloadCSV(exportData, `全體差勤薪資明細總表_${dbData.companyName}.csv`);
         }
     </script>
 </body>
