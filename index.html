@@ -43,7 +43,10 @@
                     <input type="text" id="login-username" placeholder="如: T9014 或 admin" required class="w-full p-2 border rounded text-sm focus:ring-1 focus:ring-indigo-500 outline-none">
                 </div>
                 <div>
-                    <label class="block text-xs font-medium text-slate-600 mb-1">密碼</label>
+                    <div class="flex justify-between items-center mb-1">
+                        <label class="block text-xs font-medium text-slate-600">密碼</label>
+                        <button type="button" onclick="openForgotPasswordModal()" class="text-xs text-indigo-600 hover:underline">忘記密碼？</button>
+                    </div>
                     <input type="password" id="login-password" required class="w-full p-2 border rounded text-sm focus:ring-1 focus:ring-indigo-500 outline-none">
                 </div>
                 <button type="submit" class="w-full bg-indigo-600 text-white py-2 rounded text-sm font-semibold hover:bg-indigo-700 transition">登入</button>
@@ -192,8 +195,6 @@
 
             <!-- TAB 2: 公司名稱與帳號設定 -->
             <div id="admin-tab-users" class="hidden space-y-4 no-print">
-                
-                <!-- 修改公司名稱區塊 -->
                 <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-100">
                     <h3 class="text-base font-bold text-slate-700 mb-3">🏢 公司名稱設定</h3>
                     <form onsubmit="handleUpdateCompany(event)" class="flex gap-3 text-sm max-w-md">
@@ -202,7 +203,6 @@
                     </form>
                 </div>
 
-                <!-- 新增員工帳號區塊 -->
                 <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-100">
                     <h3 class="text-base font-bold text-slate-700 mb-3">👤 新增員工帳號</h3>
                     <form onsubmit="handleAddUser(event)" class="grid grid-cols-1 sm:grid-cols-5 gap-3 text-sm">
@@ -214,7 +214,6 @@
                     </form>
                 </div>
 
-                <!-- 帳號清單列表 -->
                 <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-100">
                     <h3 class="text-base font-bold text-slate-700 mb-3">📋 員工帳號清單</h3>
                     <table class="w-full text-left text-sm border-collapse">
@@ -237,7 +236,7 @@
 
     </div>
 
-    <!-- 4. 修改密碼彈出視窗 (Modal) -->
+    <!-- 4. 修改密碼彈出視窗 (已登入狀態) -->
     <div id="password-modal" class="hidden fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4 z-50 no-print">
         <div class="bg-white rounded-xl shadow-lg p-6 w-full max-w-sm border border-slate-100">
             <div class="flex justify-between items-center mb-4">
@@ -265,6 +264,39 @@
         </div>
     </div>
 
+    <!-- 5. 忘記密碼／重設密碼彈出視窗 (登入頁使用) -->
+    <div id="forgot-modal" class="hidden fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4 z-50 no-print">
+        <div class="bg-white rounded-xl shadow-lg p-6 w-full max-w-sm border border-slate-100">
+            <div class="flex justify-between items-center mb-3">
+                <h3 class="text-base font-bold text-slate-800">🔓 忘記密碼／重設密碼</h3>
+                <button onclick="closeForgotPasswordModal()" class="text-slate-400 hover:text-slate-600 text-lg font-bold">&times;</button>
+            </div>
+            <p class="text-xs text-slate-400 mb-4">請輸入您的帳號(工號)與姓名進行身份驗證</p>
+            <form onsubmit="handleResetPassword(event)" class="space-y-3 text-sm">
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">帳號 / 工號</label>
+                    <input type="text" id="forgot-username" placeholder="如: T9014" required class="w-full p-2 border rounded focus:ring-1 focus:ring-indigo-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">員工姓名</label>
+                    <input type="text" id="forgot-name" placeholder="如: 姜美辰" required class="w-full p-2 border rounded focus:ring-1 focus:ring-indigo-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">新密碼</label>
+                    <input type="password" id="forgot-new-pwd" placeholder="請設定新密碼" required class="w-full p-2 border rounded focus:ring-1 focus:ring-indigo-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">確認新密碼</label>
+                    <input type="password" id="forgot-confirm-pwd" placeholder="再次輸入新密碼" required class="w-full p-2 border rounded focus:ring-1 focus:ring-indigo-500 outline-none">
+                </div>
+                <div class="flex justify-end space-x-2 pt-2">
+                    <button type="button" onclick="closeForgotPasswordModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded text-xs font-medium">取消</button>
+                    <button type="submit" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded text-xs font-medium">確認重設</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- JS 邏輯 -->
     <script>
         function initStorage() {
@@ -272,7 +304,6 @@
                 localStorage.setItem('sys_company_name', '草圖設計工作室');
             }
 
-            // 初始化帳號 (若尚未建立或舊版本資料缺少工號時升級)
             const storedUsers = localStorage.getItem('sys_users');
             let users = storedUsers ? JSON.parse(storedUsers) : [];
 
@@ -375,6 +406,43 @@
                 document.getElementById('admin-section').classList.add('hidden');
                 renderUserView();
             }
+        }
+
+        // 忘記密碼 Modal 開關與邏輯
+        function openForgotPasswordModal() {
+            document.getElementById('forgot-modal').classList.remove('hidden');
+        }
+        function closeForgotPasswordModal() {
+            document.getElementById('forgot-modal').classList.add('hidden');
+            document.getElementById('forgot-username').value = '';
+            document.getElementById('forgot-name').value = '';
+            document.getElementById('forgot-new-pwd').value = '';
+            document.getElementById('forgot-confirm-pwd').value = '';
+        }
+        function handleResetPassword(e) {
+            e.preventDefault();
+            const account = document.getElementById('forgot-username').value.trim();
+            const name = document.getElementById('forgot-name').value.trim();
+            const newPwd = document.getElementById('forgot-new-pwd').value.trim();
+            const confirmPwd = document.getElementById('forgot-confirm-pwd').value.trim();
+
+            if (newPwd !== confirmPwd) {
+                alert('兩次輸入的新密碼不一致！');
+                return;
+            }
+
+            const users = getUsers();
+            const target = users.find(u => (u.username === account || u.empId === account) && u.name === name);
+
+            if (!target) {
+                alert('身分核對失敗！查無對應之帳號/工號與姓名。');
+                return;
+            }
+
+            target.password = newPwd;
+            saveUsers(users);
+            alert(`身份核對成功！${target.name} 的密碼已重設完成，請使用新密碼登入。`);
+            closeForgotPasswordModal();
         }
 
         function openPasswordModal() { document.getElementById('password-modal').classList.remove('hidden'); }
