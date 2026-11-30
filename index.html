@@ -18,6 +18,7 @@
 </head>
 <body class="bg-slate-50 min-h-screen text-slate-800 font-sans">
 
+    <!-- 已自動填入您的 Google Apps Script 部署網址 -->
     <script>
         const GAS_API_URL = "https://script.google.com/macros/s/AKfycbwknBfXSgzdjWC8VBCrrd7E2AejuCHSAe9E0Wv77VxbcuE4GaEaHecUXGW5e7sKFfHp/exec";
     </script>
@@ -36,12 +37,13 @@
             </div>
             <div>
                 <h1 class="text-base font-bold tracking-wide company-title leading-tight">草圖設計工作室</h1>
-                <p class="text-[11px] text-slate-400 tracking-wider">Enterprise Attendance Management Portal</p>
+                <p class="text-[11px] text-slate-400 tracking-wider">Enterprise Attendance Portal</p>
             </div>
         </div>
-        <div id="nav-user-info" class="hidden flex items-center space-x-2 text-sm">
-            <span id="user-display-name" class="font-medium text-slate-200 mr-2 bg-slate-800 px-3 py-1 rounded-full text-xs border border-slate-700"></span>
-            <button onclick="fetchCloudData()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-2.5 py-1.5 rounded-lg text-xs transition">🔄 同步</button>
+        <div id="nav-user-info" class="hidden flex flex-wrap items-center gap-2 text-sm">
+            <span id="user-display-name" class="font-medium text-slate-200 bg-slate-800 px-3 py-1 rounded-full text-xs border border-slate-700"></span>
+            <span id="sync-status-label" class="hidden sm:inline-block text-[11px] text-slate-400 bg-slate-800/70 px-2.5 py-1 rounded-full border border-slate-700/70">尚未同步</span>
+            <button id="btn-sync-cloud" onclick="fetchCloudData(true)" title="立即與雲端資料庫同步" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-2.5 py-1.5 rounded-lg text-xs transition disabled:opacity-50">🔄 同步</button>
             <button onclick="openPasswordModal()" class="bg-indigo-600 hover:bg-indigo-500 px-3 py-1.5 rounded-lg text-xs font-medium transition">🔑 改密碼</button>
             <button onclick="logout()" class="bg-rose-600/90 hover:bg-rose-600 px-3 py-1.5 rounded-lg text-xs font-medium transition">登出</button>
         </div>
@@ -72,16 +74,16 @@
 
             <div class="relative z-10 my-10 lg:my-0 max-w-xl">
                 <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/5 border border-white/10 text-indigo-200 text-xs font-medium mb-5">
-                    <span>📋 線上請假與加班管理</span>
+                    <span>📋 差勤出勤管理規範</span>
                     <span class="text-white/30">|</span>
                     <span>雲端即時同步</span>
                 </div>
                 <h2 class="text-3xl sm:text-4xl font-extrabold tracking-tight leading-tight mb-4">
-                    企業差勤與出缺勤<br/>
+                    企業差勤<br/>
                     <span class="text-transparent bg-clip-text bg-gradient-to-r from-indigo-300 via-sky-300 to-emerald-300">智慧化管理平台</span>
                 </h2>
                 <p class="text-slate-300 text-sm sm:text-base leading-relaxed mb-8">
-                    整合線上請假與加班申請、標準工時快捷排程、時數自動統計與主管簽核流程，協助團隊高效管理每日出勤紀錄。
+                    整合線上請假加班申請、標準工時快捷排程與出勤審核紀錄，協助團隊透明、精準完成每月出勤管理。
                 </p>
 
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5 text-xs">
@@ -93,15 +95,15 @@
                     </div>
                     <div class="bg-white/5 backdrop-blur-sm border border-white/10 rounded-xl p-3.5">
                         <div class="text-emerald-300 font-bold mb-1 flex items-center gap-1.5">
-                            <span>📊</span> 出勤時數彙整
+                            <span>📊</span> 出勤時數統計
                         </div>
-                        <p class="text-slate-400 leading-relaxed">自動彙整請假與加班累計時數，支援 CSV 匯出與報表列印。</p>
+                        <p class="text-slate-400 leading-relaxed">即時彙整請假與加班件數、時數與審核進度，清楚掌握出勤。</p>
                     </div>
                     <div class="bg-white/5 backdrop-blur-sm border border-white/10 rounded-xl p-3.5">
                         <div class="text-sky-300 font-bold mb-1 flex items-center gap-1.5">
-                            <span>🔒</span> 帳號與在職控管
+                            <span>🔒</span> 隱私與權限控管
                         </div>
-                        <p class="text-slate-400 leading-relaxed">支援個人密碼重設、人員離職日自動控管與雲端備份。</p>
+                        <p class="text-slate-400 leading-relaxed">帳號密碼保護、人員離職日自動控管與雲端備份。</p>
                     </div>
                 </div>
             </div>
@@ -141,7 +143,9 @@
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
                             </span>
                             <input type="password" id="login-password" placeholder="請輸入您的密碼" required autocomplete="current-password" class="w-full pl-10 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none transition">
-                            <button type="button" onclick="toggleLoginPasswordVisibility()" id="toggle-login-pwd-btn" title="顯示/隱藏密碼" class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600 text-xs">👁️</button>
+                            <button type="button" onclick="toggleLoginPasswordVisibility()" id="toggle-login-pwd-btn" title="顯示/隱藏密碼" class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600 text-xs">
+                                👁️
+                            </button>
                         </div>
                     </div>
 
@@ -173,7 +177,7 @@
         </div>
     </div>
 
-    <div id="main-app-container" class="hidden container mx-auto p-4 max-w-5xl">
+    <div id="main-app-container" class="hidden container mx-auto p-4 max-w-6xl">
 
         <!-- 2. 員工操作區塊 -->
         <div id="employee-section" class="hidden space-y-5">
@@ -181,12 +185,12 @@
                 <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
                     <div class="flex flex-wrap items-center gap-2">
                         <h3 class="text-base font-bold text-slate-700">新增請假 / 加班申請</h3>
-                        <span id="apply-mode-tag" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300">🏖️ 請假模式（07:30~16:30）</span>
+                        <span id="apply-mode-tag" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300">🏖️ 請假模式</span>
+                        <span class="text-[11px] text-slate-400">標準工時 07:30 ~ 16:30｜加班自 17:00 起算</span>
                     </div>
-                    <span class="text-xs text-slate-500 bg-slate-100 px-2.5 py-1 rounded font-medium">標準工時 07:30 ~ 16:30｜加班自 17:00 起算</span>
                 </div>
 
-                <form onsubmit="handleApply(event)" class="space-y-3 text-sm" oninput="updateHoursSummaryBadge()">
+                <form onsubmit="handleApply(event)" class="space-y-3 text-sm">
                     <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
                         <div>
                             <label class="block text-xs text-slate-500 mb-1">類別</label>
@@ -201,7 +205,7 @@
                         </div>
                         <div>
                             <div class="flex justify-between items-center mb-1">
-                                <label class="block text-xs text-slate-500">申請日期</label>
+                                <label class="block text-xs text-slate-500">申請 / 請假日期</label>
                                 <div class="space-x-1 text-[11px]">
                                     <button type="button" onclick="shiftApplyDate(0)" class="text-indigo-600 hover:underline">今天</button>
                                     <button type="button" onclick="shiftApplyDate(-1)" class="text-slate-500 hover:underline">昨天</button>
@@ -245,11 +249,6 @@
                         <button type="button" onclick="setQuickReason('現場/客戶支援')" class="px-2 py-0.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 transition">現場/客戶支援</button>
                     </div>
 
-                    <div class="bg-slate-50 p-3 rounded-lg border border-slate-100 flex justify-between items-center text-xs">
-                        <span class="text-slate-500">📋 本次申請摘要：</span>
-                        <span id="live-summary-badge" class="font-bold text-sm text-slate-700">請選擇日期與時數</span>
-                    </div>
-
                     <div class="pt-1 flex items-center justify-between">
                         <button type="submit" id="submit-apply-btn" class="bg-amber-600 hover:bg-amber-700 text-white px-5 py-2 rounded text-sm font-medium transition">送出請假申請至雲端</button>
                         <button type="button" onclick="resetApplyForm()" class="text-xs text-slate-400 hover:text-slate-600">重設表單</button>
@@ -257,40 +256,24 @@
                 </form>
             </div>
 
-            <!-- 個人考勤統計摘要 -->
-            <div class="grid grid-cols-3 gap-3 no-print text-center">
-                <div class="bg-white p-3 rounded-xl border border-slate-100 shadow-sm">
-                    <p class="text-xs text-slate-400">個人申請總筆數</p>
-                    <p id="user-stat-count" class="text-lg font-bold text-slate-700">0 筆</p>
-                </div>
-                <div class="bg-white p-3 rounded-xl border border-slate-100 shadow-sm border-l-4 border-l-amber-400">
-                    <p class="text-xs text-amber-800 font-medium">🏖️ 已核准請假時數</p>
-                    <p id="user-stat-leave-hours" class="text-lg font-bold text-amber-700">0 h</p>
-                </div>
-                <div class="bg-white p-3 rounded-xl border border-slate-100 shadow-sm border-l-4 border-l-emerald-500">
-                    <p class="text-xs text-emerald-700 font-medium">⏱️ 已核准加班時數</p>
-                    <p id="user-stat-ot-hours" class="text-lg font-bold text-emerald-600">0 h</p>
-                </div>
-            </div>
-
             <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-100">
                 <div class="flex flex-wrap justify-between items-center gap-2 mb-3 no-print">
                     <div class="flex items-center gap-3">
-                        <h3 class="text-base font-bold text-slate-700">我的差勤紀錄明細</h3>
+                        <h3 class="text-base font-bold text-slate-700">我的差勤紀錄</h3>
                         <div class="flex items-center gap-1.5 text-xs">
                             <span class="inline-flex items-center px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold border border-amber-200">🏖️ 請假</span>
                             <span class="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-semibold border border-emerald-200">⏱️ 加班</span>
                         </div>
                     </div>
                     <div class="space-x-2">
-                        <button onclick="exportUserCSV()" class="bg-indigo-50 text-indigo-700 px-3 py-1.5 rounded text-xs font-medium hover:bg-indigo-100">📥 匯出個人考勤 (CSV)</button>
+                        <button onclick="exportUserCSV()" class="bg-indigo-50 text-indigo-700 px-3 py-1.5 rounded text-xs font-medium hover:bg-indigo-100">📥 匯出個人檔案 (傳給主管)</button>
                         <button onclick="window.print()" class="bg-slate-100 text-slate-700 px-3 py-1.5 rounded text-xs hover:bg-slate-200">🖨️ 列印個人表</button>
                     </div>
                 </div>
 
                 <div class="print-only mb-3">
                     <h2 class="text-lg font-bold text-center company-title">公司名稱</h2>
-                    <h3 class="text-md font-semibold text-center text-slate-700">員工個人請假與加班考勤明細表</h3>
+                    <h3 class="text-md font-semibold text-center text-slate-700">員工個人請假/加班明細</h3>
                     <p id="print-user-header" class="text-xs text-slate-500 mt-1"></p>
                 </div>
 
@@ -298,6 +281,7 @@
                     <table class="w-full text-left text-sm border-collapse">
                         <thead>
                             <tr class="bg-slate-50 text-slate-500 border-b text-xs">
+                                <th class="p-2">請假/申請日期</th>
                                 <th class="p-2">類別</th>
                                 <th class="p-2">項目</th>
                                 <th class="p-2">時間</th>
@@ -316,44 +300,108 @@
         <!-- 3. 管理員後台區塊 -->
         <div id="admin-section" class="hidden space-y-5">
             <div class="flex border-b border-slate-200 no-print text-sm">
-                <button onclick="switchAdminTab('records')" id="tab-btn-records" class="py-2 px-4 font-bold border-b-2 border-indigo-600 text-indigo-600">差勤審核與時數統計</button>
-                <button onclick="switchAdminTab('users')" id="tab-btn-users" class="py-2 px-4 font-bold border-b-2 border-transparent text-slate-500 hover:text-indigo-600">公司與員工帳號設定</button>
+                <button onclick="switchAdminTab('records')" id="tab-btn-records" class="py-2 px-4 font-bold border-b-2 border-indigo-600 text-indigo-600">差勤審核與統計</button>
+                <button onclick="switchAdminTab('users')" id="tab-btn-users" class="py-2 px-4 font-bold border-b-2 border-transparent text-slate-500 hover:text-indigo-600">公司與帳號設定</button>
             </div>
 
             <div id="admin-tab-records" class="space-y-4">
                 <div class="grid grid-cols-2 md:grid-cols-4 gap-3 no-print text-center">
                     <div class="bg-white p-3 rounded-lg border border-slate-100">
                         <p class="text-xs text-slate-400">總申請件數</p>
-                        <p id="stat-total" class="text-lg font-bold text-slate-700">0 件</p>
-                    </div>
-                    <div class="bg-white p-3 rounded-lg border border-slate-100 border-l-4 border-l-amber-400">
-                        <p class="text-xs text-amber-800 font-medium">⏳ 待審核申請</p>
-                        <p id="stat-pending" class="text-lg font-bold text-amber-600">0 件</p>
-                    </div>
-                    <div class="bg-white p-3 rounded-lg border border-slate-100 border-l-4 border-l-amber-500">
-                        <p class="text-xs text-amber-800 font-medium">🏖️ 已核准請假總時數</p>
-                        <p id="stat-leave-hours" class="text-lg font-bold text-amber-700">0 h</p>
+                        <p id="stat-total" class="text-lg font-bold text-slate-700">0</p>
                     </div>
                     <div class="bg-white p-3 rounded-lg border border-slate-100 border-l-4 border-l-emerald-500">
-                        <p class="text-xs text-emerald-700 font-medium">⏱️ 已核准加班總時數</p>
-                        <p id="stat-overtime-hours" class="text-lg font-bold text-emerald-600">0 h</p>
+                        <p class="text-xs text-emerald-700 font-medium">⏱️ 加班總時數 (已核准)</p>
+                        <p id="stat-overtime-hours" class="text-lg font-bold text-emerald-600">0h</p>
                     </div>
+                    <div class="bg-white p-3 rounded-lg border border-slate-100 border-l-4 border-l-amber-500">
+                        <p class="text-xs text-amber-800 font-medium">🏖️ 請假總時數 (已核准)</p>
+                        <p id="stat-leave-hours" class="text-lg font-bold text-amber-700">0h</p>
+                    </div>
+                    <div class="bg-white p-3 rounded-lg border border-slate-100">
+                        <p class="text-xs text-slate-400">待審核件數</p>
+                        <p id="stat-pending-count" class="text-lg font-bold text-indigo-600">0</p>
+                    </div>
+                </div>
+
+                <!-- 後台新增請假/加班紀錄（含請假日期） -->
+                <div class="bg-white p-5 rounded-xl shadow-sm border border-indigo-100 no-print">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <h3 class="text-base font-bold text-slate-700">📝 後台新增請假 / 加班紀錄（指定請假日期）</h3>
+                        <span class="text-xs text-slate-400">可為員工直接補登請假日期、時數與審核狀態</span>
+                    </div>
+                    <form onsubmit="handleAdminAddRecord(event)" class="space-y-3 text-sm">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-3">
+                            <div>
+                                <label class="block text-xs text-slate-500 mb-1">選擇員工</label>
+                                <select id="admin-rec-user" required class="w-full p-2 border rounded bg-white"></select>
+                            </div>
+                            <div>
+                                <label class="block text-xs text-slate-500 mb-1">請假 / 差勤日期</label>
+                                <input type="date" id="admin-rec-leave-date" required class="w-full p-2 border rounded bg-white" onchange="syncAdminRecordTimes()">
+                            </div>
+                            <div>
+                                <label class="block text-xs text-slate-500 mb-1">類別</label>
+                                <select id="admin-rec-category" required class="w-full p-2 border rounded bg-white font-semibold" onchange="onAdminCategoryChange()">
+                                    <option value="請假">🏖️ 請假</option>
+                                    <option value="加班">⏱️ 加班</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs text-slate-500 mb-1">假別 / 加班項目</label>
+                                <select id="admin-rec-type" required class="w-full p-2 border rounded bg-white"></select>
+                            </div>
+                            <div>
+                                <label class="block text-xs text-slate-500 mb-1">時數 (小時)</label>
+                                <input type="number" step="0.5" min="0.5" value="8" id="admin-rec-hours" required class="w-full p-2 border rounded font-mono" oninput="syncAdminRecordTimes()">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+                            <div>
+                                <label class="block text-xs text-slate-500 mb-1">開始時間</label>
+                                <input type="datetime-local" id="admin-rec-start" required class="w-full p-2 border rounded bg-white">
+                            </div>
+                            <div>
+                                <label class="block text-xs text-slate-500 mb-1">結束時間</label>
+                                <input type="datetime-local" id="admin-rec-end" required class="w-full p-2 border rounded bg-white">
+                            </div>
+                            <div>
+                                <label class="block text-xs text-slate-500 mb-1">事由說明</label>
+                                <input type="text" id="admin-rec-reason" required placeholder="如：事假、病假、專案趕工" class="w-full p-2 border rounded bg-white">
+                            </div>
+                            <div>
+                                <label class="block text-xs text-slate-500 mb-1">審核狀態</label>
+                                <select id="admin-rec-status" class="w-full p-2 border rounded bg-white">
+                                    <option value="已核准">已核准</option>
+                                    <option value="待審核">待審核</option>
+                                    <option value="已駁回">已駁回</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="flex justify-end">
+                            <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2 rounded text-xs font-semibold transition">➕ 新增至雲端紀錄</button>
+                        </div>
+                    </form>
                 </div>
 
                 <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-100">
                     <div class="flex flex-wrap justify-between items-center gap-2 mb-3 no-print">
-                        <div class="flex items-center gap-3">
-                            <h3 class="text-base font-bold text-slate-700">全體員工雲端考勤紀錄</h3>
+                        <div class="flex flex-wrap items-center gap-3">
+                            <h3 class="text-base font-bold text-slate-700">全體員工雲端差勤紀錄</h3>
                             <div class="flex items-center gap-1.5 text-xs">
                                 <span class="inline-flex items-center px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold border border-amber-200">🏖️ 請假</span>
                                 <span class="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-semibold border border-emerald-200">⏱️ 加班</span>
                             </div>
                         </div>
-                        <div class="flex flex-wrap gap-2">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <input type="date" id="admin-filter-date" title="依請假日期篩選" onchange="renderAdminView()" class="p-1.5 border rounded text-xs text-slate-700 bg-slate-50">
+                            <button type="button" onclick="clearAdminDateFilter()" class="text-xs text-slate-500 hover:text-slate-700 underline">清除日期</button>
                             <input type="file" id="admin-file-input" accept=".csv, .json" class="hidden" onchange="handleImportFile(event)">
-                            <button onclick="triggerFileInput()" class="bg-emerald-600 text-white px-3 py-1.5 rounded text-xs font-medium hover:bg-emerald-700 transition">📤 匯入考勤檔案 (CSV)</button>
+                            <button onclick="triggerFileInput()" class="bg-emerald-600 text-white px-3 py-1.5 rounded text-xs font-medium hover:bg-emerald-700 transition">📤 匯入員工檔案 (CSV)</button>
                             <button onclick="exportAllCSV()" class="bg-slate-100 text-slate-700 px-3 py-1.5 rounded text-xs hover:bg-slate-200">📥 全員匯出 CSV</button>
-                            <button onclick="window.print()" class="bg-slate-100 text-slate-700 px-3 py-1.5 rounded text-xs hover:bg-slate-200">🖨️ 列印考勤表</button>
+                            <button onclick="window.print()" class="bg-slate-100 text-slate-700 px-3 py-1.5 rounded text-xs hover:bg-slate-200">🖨️ 列印統計表</button>
                         </div>
                     </div>
 
@@ -369,6 +417,7 @@
                                 <tr class="bg-slate-50 text-slate-500 border-b text-xs">
                                     <th class="p-2">工號</th>
                                     <th class="p-2">員工</th>
+                                    <th class="p-2">請假/申請日期</th>
                                     <th class="p-2">類別</th>
                                     <th class="p-2">項目</th>
                                     <th class="p-2">時間</th>
@@ -395,7 +444,7 @@
 
                 <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-100">
                     <h3 class="text-base font-bold text-slate-700 mb-3">👤 新增員工帳號</h3>
-                    <form onsubmit="handleAddUser(event)" class="grid grid-cols-1 sm:grid-cols-3 md:grid-cols-6 gap-3 text-sm">
+                    <form onsubmit="handleAddUser(event)" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-6 gap-3 text-sm">
                         <input type="text" id="new-empid" placeholder="工號 (如: T999)" required class="p-2 border rounded">
                         <input type="text" id="new-name" placeholder="員工姓名" required class="p-2 border rounded">
                         <input type="text" id="new-username" placeholder="登入帳號" required class="p-2 border rounded">
@@ -411,10 +460,12 @@
                             <h3 class="text-base font-bold text-slate-700">📋 雲端員工帳號清單</h3>
                             <span id="active-user-count" class="text-xs bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-full font-medium"></span>
                         </div>
-                        <label class="inline-flex items-center gap-1.5 text-xs text-slate-600 bg-slate-50 px-2.5 py-1 rounded border border-slate-200 cursor-pointer">
-                            <input type="checkbox" id="show-resigned-checkbox" onchange="renderAdminView()" class="rounded text-indigo-600">
-                            <span>顯示已離職人員</span>
-                        </label>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <label class="inline-flex items-center gap-1.5 text-xs text-slate-600 bg-slate-50 px-2.5 py-1 rounded border border-slate-200 cursor-pointer">
+                                <input type="checkbox" id="show-resigned-checkbox" onchange="renderAdminView()" class="rounded text-indigo-600">
+                                <span>顯示已離職人員</span>
+                            </label>
+                        </div>
                     </div>
                     <table class="w-full text-left text-sm border-collapse">
                         <thead>
@@ -523,6 +574,7 @@
         </div>
     </div>
 
+    <!-- 前端核心與邏輯 -->
     <script>
         let dbData = { companyName: '草圖設計工作室', users: [], records: [] };
         let currentUser = null;
@@ -590,54 +642,172 @@
                 : "border-b border-slate-100 border-l-4 border-l-amber-400 hover:bg-amber-50/20";
         }
 
-        async function fetchCloudData() {
+        function getRecordDate(record) {
+            if (!record) return '';
+            return normalizeDateOnly(record.leaveDate || record.date || record.start || '');
+        }
+
+        let isSyncingCloud = false;
+        const CLOUD_REQUEST_TIMEOUT_MS = 15000;
+
+        function updateSyncStatusLabel(text, isError = false) {
+            const el = document.getElementById('sync-status-label');
+            if (!el) return;
+            el.innerText = text;
+            el.className = isError
+                ? "hidden sm:inline-block text-[11px] text-rose-300 bg-rose-950/60 px-2.5 py-1 rounded-full border border-rose-500/30"
+                : "hidden sm:inline-block text-[11px] text-emerald-300 bg-emerald-950/50 px-2.5 py-1 rounded-full border border-emerald-500/30";
+        }
+
+        function validateGasApiUrl() {
+            if (!GAS_API_URL || typeof GAS_API_URL !== 'string' || !GAS_API_URL.startsWith('https://script.google.com/')) {
+                throw new Error('尚未設定有效的 Google Apps Script 部署網址');
+            }
+        }
+
+        async function fetchWithTimeout(url, options = {}, timeoutMs = CLOUD_REQUEST_TIMEOUT_MS) {
+            const controller = new AbortController();
+            const timerId = setTimeout(() => controller.abort(), timeoutMs);
+            try {
+                return await fetch(url, { ...options, signal: controller.signal });
+            } catch (err) {
+                if (err && err.name === 'AbortError') {
+                    throw new Error(`連線逾時（超過 ${Math.round(timeoutMs / 1000)} 秒），請稍後再試`);
+                }
+                throw err;
+            } finally {
+                clearTimeout(timerId);
+            }
+        }
+
+        async function fetchCloudData(notifyUser = false) {
+            if (isSyncingCloud) return false;
+            isSyncingCloud = true;
+
+            const syncBtn = document.getElementById('btn-sync-cloud');
+            if (syncBtn) {
+                syncBtn.disabled = true;
+                syncBtn.innerText = '⏳ 同步中...';
+            }
+
             showLoading();
             try {
-                const res = await fetch(`${GAS_API_URL}?action=getData`);
-                const json = await res.json();
-                if (json.status === 'success') {
-                    dbData.companyName = json.companyName;
-                    dbData.users = json.users;
-                    dbData.records = json.records;
+                validateGasApiUrl();
+                // 加上時間戳記與 cache: 'no-store' 避免瀏覽器或代理快取舊資料
+                const ts = Date.now();
+                const endpoint = `${GAS_API_URL}${GAS_API_URL.includes('?') ? '&' : '?'}action=getData&_t=${ts}`;
+                const res = await fetchWithTimeout(endpoint, {
+                    method: 'GET',
+                    cache: 'no-store'
+                });
+
+                if (!res.ok) {
+                    throw new Error(`HTTP 狀態碼 ${res.status}`);
+                }
+
+                const rawText = await res.text();
+                let json;
+                try {
+                    json = JSON.parse(rawText);
+                } catch (parseErr) {
+                    throw new Error('雲端回傳非有效 JSON 格式，請確認 Apps Script 部署權限與網址');
+                }
+
+                if (json && json.status === 'success') {
+                    dbData.companyName = json.companyName || dbData.companyName || '草圖設計工作室';
+                    dbData.users = (Array.isArray(json.users) ? json.users : []).map(u => ({
+                        ...u,
+                        resignDate: normalizeDateOnly(u.resignDate || u.resignationDate || u.endDate || '')
+                    }));
+                    dbData.records = (Array.isArray(json.records) ? json.records : []).map(r => ({
+                        ...r,
+                        leaveDate: normalizeDateOnly(r.leaveDate || r.date || r.start || '')
+                    }));
+
                     updateCompanyDisplay();
+
+                    const timeStr = new Date().toLocaleTimeString('zh-TW', { hour12: false });
+                    updateSyncStatusLabel(`已同步 ${timeStr}`, false);
+
                     if (currentUser) {
-                        currentUser = dbData.users.find(u => u.id === currentUser.id) || currentUser;
-                        sessionStorage.setItem('current_user', JSON.stringify(currentUser));
+                        const matchedUser = dbData.users.find(u => String(u.id) === String(currentUser.id) || (u.username && u.username === currentUser.username));
+                        if (matchedUser) {
+                            currentUser = matchedUser;
+                            if (!isUserVisibleOnDate(currentUser)) {
+                                alert(`您的帳號已於 ${normalizeDateOnly(currentUser.resignDate)} 離職，系統將自動登出。`);
+                                logout();
+                                return false;
+                            }
+                            sessionStorage.setItem('current_user', JSON.stringify(currentUser));
+                        }
                         renderApp();
                     }
+
+                    if (notifyUser) {
+                        alert(`已與雲端資料庫同步完成！（${timeStr}）`);
+                    }
+                    return true;
                 } else {
-                    alert('讀取雲端資料失敗：' + json.message);
+                    const errMsg = (json && json.message) ? json.message : '未知錯誤';
+                    updateSyncStatusLabel('同步失敗', true);
+                    alert('讀取雲端資料失敗：' + errMsg);
+                    return false;
                 }
             } catch (err) {
-                alert('無法連接至雲端資料庫，請檢查網路！');
+                updateSyncStatusLabel('同步異常', true);
+                alert('無法同步雲端資料庫：' + (err && err.message ? err.message : '請檢查網路連線'));
+                return false;
             } finally {
+                isSyncingCloud = false;
+                if (syncBtn) {
+                    syncBtn.disabled = false;
+                    syncBtn.innerText = '🔄 同步';
+                }
                 hideLoading();
             }
         }
 
         async function postToCloud(action, payload = {}, options = {}) {
-            const { silent = false, skipRefresh = false } = options;
-            if (!silent) showLoading();
+            const { skipRefresh = false } = options;
+            showLoading();
             try {
-                const res = await fetch(GAS_API_URL, {
+                validateGasApiUrl();
+                const res = await fetchWithTimeout(GAS_API_URL, {
                     method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
                     body: JSON.stringify({ action, ...payload })
                 });
-                const json = await res.json();
-                if (json.status === 'success') {
+
+                if (!res.ok) {
+                    throw new Error(`HTTP 狀態碼 ${res.status}`);
+                }
+
+                const rawText = await res.text();
+                let json;
+                try {
+                    json = JSON.parse(rawText);
+                } catch (parseErr) {
+                    throw new Error('雲端回傳格式異常，請檢查 Apps Script 回應');
+                }
+
+                if (json && json.status === 'success') {
                     if (!skipRefresh) {
-                        await fetchCloudData();
+                        // 寫入成功後立即向雲端拉取最新資料同步畫面
+                        isSyncingCloud = false;
+                        await fetchCloudData(false);
                     }
                     return true;
                 } else {
-                    if (!silent) alert('操作失敗：' + json.message);
+                    const errMsg = (json && json.message) ? json.message : '未知錯誤';
+                    alert(`操作失敗：${errMsg}（指令：${action}）`);
                     return false;
                 }
             } catch (err) {
-                if (!silent) alert('發送雲端請求失敗，請稍後重試！');
+                updateSyncStatusLabel('寫入失敗', true);
+                alert('發送雲端請求失敗：' + (err && err.message ? err.message : '請稍後重試'));
                 return false;
             } finally {
-                if (!silent) hideLoading();
+                hideLoading();
             }
         }
 
@@ -650,12 +820,9 @@
         }
 
         function normalizeDateOnly(val) {
-            if (!val) return '';
-            const s = String(val).trim();
-            const match = s.match(/(\d{4}[-/]\d{1,2}[-/]\d{1,2})/);
-            if (!match) return '';
-            const parts = match[1].split(/[-/]/);
-            return `${parts[0]}-${parts[1].padStart(2, '0')}-${parts[2].padStart(2, '0')}`;
+            const p = parseFlexibleDateTime(val);
+            if (!p) return '';
+            return `${p.year}-${p.month}-${p.day}`;
         }
 
         function isUserVisibleOnDate(user, refDateStr = null) {
@@ -675,7 +842,7 @@
             if (!target) return;
             document.getElementById('resign-user-id').value = target.id;
             document.getElementById('resign-modal-target').innerText = `員工：${target.name} (${target.empId || target.username})`;
-            document.getElementById('resign-date-input').value = normalizeDateOnly(target.resignDate || '') || getTodayDateStr();
+            document.getElementById('resign-date-input').value = normalizeDateOnly(target.resignDate || '') || '';
             document.getElementById('resign-modal').classList.remove('hidden');
         }
 
@@ -687,21 +854,97 @@
             document.getElementById('resign-date-input').value = '';
         }
 
+        async function postToCloudSilent(action, payload = {}) {
+            try {
+                validateGasApiUrl();
+                const res = await fetchWithTimeout(GAS_API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({ action, ...payload })
+                });
+                if (!res.ok) return { ok: false, message: `HTTP 狀態碼 ${res.status}` };
+                const rawText = await res.text();
+                const json = JSON.parse(rawText);
+                if (json && json.status === 'success') {
+                    return { ok: true, data: json };
+                }
+                return { ok: false, message: (json && json.message) ? json.message : `指令 ${action} 未成功` };
+            } catch (err) {
+                return { ok: false, message: err && err.message ? err.message : '網路連線異常' };
+            }
+        }
+
         async function handleSaveResignDate(e) {
             e.preventDefault();
-            const userId = document.getElementById('resign-user-id').value;
+            const userId = String(document.getElementById('resign-user-id').value || '').trim();
             const resignDate = normalizeDateOnly(document.getElementById('resign-date-input').value);
-            const target = dbData.users.find(u => String(u.id) === String(userId));
-            if (!target) return;
+            const target = dbData.users.find(u => String(u.id) === userId);
+            if (!target) return alert('找不到該員工資料！');
 
+            const prevResignDate = normalizeDateOnly(target.resignDate || '');
             target.resignDate = resignDate;
             closeResignModal();
             renderAdminView();
 
-            await postToCloud('updateUserResignDate', { userId: target.id, resignDate });
-            const latest = dbData.users.find(u => String(u.id) === String(userId));
-            if (latest) latest.resignDate = resignDate;
-            renderAdminView();
+            showLoading();
+            let savedToCloud = false;
+            let lastErrMsg = '';
+
+            try {
+                // 優先呼叫 updateUserResignDate，若後端尚未部署該 action 則嘗試 updateUser 備援
+                let res1 = await postToCloudSilent('updateUserResignDate', {
+                    userId: target.id,
+                    id: target.id,
+                    empId: target.empId || '',
+                    username: target.username || '',
+                    resignDate
+                });
+
+                if (res1.ok) {
+                    savedToCloud = true;
+                } else {
+                    lastErrMsg = res1.message;
+                    const updatedUserObj = { ...target, resignDate };
+                    const res2 = await postToCloudSilent('updateUser', {
+                        userId: target.id,
+                        user: updatedUserObj,
+                        resignDate
+                    });
+                    if (res2.ok) {
+                        savedToCloud = true;
+                    } else if (res2.message) {
+                        lastErrMsg = res2.message;
+                    }
+                }
+
+                if (savedToCloud) {
+                    isSyncingCloud = false;
+                    await fetchCloudData(false);
+                    const latest = dbData.users.find(u => String(u.id) === userId);
+                    if (latest) {
+                        // 若雲端工作表尚未建立 resignDate 欄位導致同步回來為空，仍保留本次設定在前端
+                        if (!latest.resignDate && resignDate) {
+                            latest.resignDate = resignDate;
+                        } else if (latest.resignDate && !resignDate) {
+                            latest.resignDate = '';
+                        }
+                    }
+                    renderAdminView();
+                    alert(resignDate
+                        ? `已設定 ${target.name} 離職日為 ${resignDate}！`
+                        : `已清除 ${target.name} 離職日，恢復在職！`);
+                } else {
+                    // 雲端尚未支援離職日指令時，保留目前畫面狀態並提示管理員更新 Apps Script
+                    target.resignDate = resignDate;
+                    renderAdminView();
+                    alert(
+                        `已於目前畫面套用 ${target.name} 的離職日設定（${resignDate || '恢復在職'}），但雲端尚未同步儲存（原因：${lastErrMsg || '後端尚未支援 updateUserResignDate'}）。\n` +
+                        `若重新整理後未保留，請在 Google Apps Script 加入 updateUserResignDate 處理與工作表 resignDate 欄位。`
+                    );
+                }
+            } finally {
+                hideLoading();
+            }
         }
 
         function shiftApplyDate(offsetDays) {
@@ -725,7 +968,7 @@
             if (!datePart || !timePart) return '';
             const [y, m, d] = datePart.split('-').map(Number);
             const [hh, mm] = timePart.split(':').map(Number);
-            const dt = new Date(y, m - 1, d, hh, mm + Math.round(minutesToAdd), 0);
+            const dt = new Date(y, m - 1, d, hh, mm + minutesToAdd, 0);
             const ry = dt.getFullYear();
             const rm = String(dt.getMonth() + 1).padStart(2, '0');
             const rd = String(dt.getDate()).padStart(2, '0');
@@ -811,7 +1054,6 @@
 
             syncCategoryVisualTheme();
             renderQuickPresetButtons();
-            updateHoursSummaryBadge();
         }
 
         function syncEndTimeFromHours() {
@@ -822,24 +1064,37 @@
             }
             currentQuickPreset = null;
             renderQuickPresetButtons();
-            updateHoursSummaryBadge();
+        }
+
+        function toComparableDate(val) {
+            const p = parseFlexibleDateTime(val);
+            if (!p) return null;
+            return new Date(
+                Number(p.year),
+                Number(p.month) - 1,
+                Number(p.day),
+                Number(p.hour),
+                Number(p.minute),
+                Number(p.second)
+            );
         }
 
         function recalcHoursFromRange() {
             const startVal = document.getElementById('apply-start').value;
             const endVal = document.getElementById('apply-end').value;
             if (startVal && endVal) {
-                const s = new Date(startVal);
-                const e = new Date(endVal);
-                const diffHours = (e - s) / (1000 * 60 * 60);
-                if (diffHours > 0) {
-                    const rounded = Math.round(diffHours * 2) / 2;
-                    document.getElementById('apply-hours').value = rounded > 0 ? rounded : diffHours.toFixed(1);
+                const s = toComparableDate(startVal);
+                const e = toComparableDate(endVal);
+                if (s && e) {
+                    const diffHours = (e - s) / (1000 * 60 * 60);
+                    if (diffHours > 0) {
+                        const rounded = Math.round(diffHours * 2) / 2;
+                        document.getElementById('apply-hours').value = rounded > 0 ? rounded : diffHours.toFixed(1);
+                    }
                 }
             }
             currentQuickPreset = null;
             renderQuickPresetButtons();
-            updateHoursSummaryBadge();
         }
 
         function setQuickReason(text) {
@@ -865,9 +1120,93 @@
             applyQuickPreset(currentQuickPreset);
         }
 
+        function populateAdminUserSelect() {
+            const sel = document.getElementById('admin-rec-user');
+            if (!sel) return;
+            const prevVal = sel.value;
+            sel.innerHTML = dbData.users.map(u =>
+                `<option value="${u.id}">${u.name} (${u.empId || u.username})</option>`
+            ).join('');
+            if (prevVal && Array.from(sel.options).some(o => o.value === prevVal)) {
+                sel.value = prevVal;
+            }
+        }
+
+        function onAdminCategoryChange() {
+            const cat = document.getElementById('admin-rec-category').value;
+            const typeSel = document.getElementById('admin-rec-type');
+            if (!typeSel) return;
+            const options = cat === '請假'
+                ? ['事假', '病假', '特休', '婚假', '產假', '公假', '喪假']
+                : ['平日加班', '休息日加班', '假日加班'];
+            typeSel.innerHTML = options.map(opt => `<option value="${opt}">${opt}</option>`).join('');
+            syncAdminRecordTimes();
+        }
+
+        function syncAdminRecordTimes() {
+            const dateVal = document.getElementById('admin-rec-leave-date')?.value || getTodayDateStr();
+            const cat = document.getElementById('admin-rec-category')?.value || '請假';
+            const hrs = parseFloat(document.getElementById('admin-rec-hours')?.value) || 1;
+            const startEl = document.getElementById('admin-rec-start');
+            const endEl = document.getElementById('admin-rec-end');
+            if (!startEl || !endEl) return;
+
+            const startHHMM = cat === '請假' ? '07:30' : '17:00';
+            startEl.value = formatDateTimeLocal(dateVal, startHHMM);
+            endEl.value = addMinutesToDateTimeLocal(startEl.value, hrs * 60);
+        }
+
+        function clearAdminDateFilter() {
+            const el = document.getElementById('admin-filter-date');
+            if (el) el.value = '';
+            renderAdminView();
+        }
+
+        async function handleAdminAddRecord(e) {
+            e.preventDefault();
+            const userId = document.getElementById('admin-rec-user').value;
+            const userObj = dbData.users.find(u => String(u.id) === String(userId));
+            if (!userObj) return alert('請選擇有效的員工！');
+
+            const leaveDate = normalizeDateOnly(document.getElementById('admin-rec-leave-date').value) || getTodayDateStr();
+            const category = document.getElementById('admin-rec-category').value;
+            const type = document.getElementById('admin-rec-type').value;
+            const hours = parseFloat(document.getElementById('admin-rec-hours').value);
+            const start = document.getElementById('admin-rec-start').value;
+            const end = document.getElementById('admin-rec-end').value;
+            const reason = document.getElementById('admin-rec-reason').value.trim();
+            const status = document.getElementById('admin-rec-status').value;
+
+            if (!hours || hours <= 0) return alert('請輸入正確的時數！');
+
+            const payload = {
+                id: Date.now().toString(),
+                userId: userObj.id,
+                userEmpId: userObj.empId || '',
+                userName: userObj.name,
+                leaveDate: leaveDate,
+                category: category,
+                type: type,
+                start: start,
+                end: end,
+                hours: hours,
+                reason: reason,
+                status: status
+            };
+
+            if (await postToCloud('addRecord', { payload })) {
+                alert(`已為 ${userObj.name} 新增 ${leaveDate} ${category}（${type}）紀錄！`);
+                document.getElementById('admin-rec-reason').value = '';
+            }
+        }
+
         window.onload = function() {
             document.getElementById('apply-date').value = getTodayDateStr();
+            const adminDateEl = document.getElementById('admin-rec-leave-date');
+            if (adminDateEl) adminDateEl.value = getTodayDateStr();
+
             toggleTypeOptions();
+            onAdminCategoryChange();
             syncCategoryVisualTheme();
             currentQuickPreset = 'leave_8';
             applyQuickPreset(currentQuickPreset);
@@ -875,30 +1214,6 @@
                 checkSession();
             });
         };
-
-        function updateHoursSummaryBadge() {
-            const category = document.getElementById('apply-category')?.value || '請假';
-            const type = document.getElementById('apply-type')?.value || '';
-            const hours = parseFloat(document.getElementById('apply-hours')?.value) || 0;
-            const startVal = document.getElementById('apply-start')?.value || '';
-            const endVal = document.getElementById('apply-end')?.value || '';
-            const badge = document.getElementById('live-summary-badge');
-            if (!badge) return;
-
-            if (hours <= 0) {
-                badge.className = "font-bold text-sm text-slate-400";
-                badge.innerText = "請輸入有效時數";
-                return;
-            }
-            const rangeText = formatCompactRange(startVal, endVal);
-            if (category === '加班') {
-                badge.className = "font-bold text-sm text-emerald-700";
-                badge.innerText = `⏱️ ${type}｜${rangeText}（共 ${hours} 小時）`;
-            } else {
-                badge.className = "font-bold text-sm text-amber-800";
-                badge.innerText = `🏖️ ${type}｜${rangeText}（共 ${hours} 小時）`;
-            }
-        }
 
         function updateCompanyDisplay() {
             document.querySelectorAll('.company-title').forEach(el => el.innerText = dbData.companyName);
@@ -977,6 +1292,7 @@
             if (currentUser.role === 'admin') {
                 document.getElementById('admin-section').classList.remove('hidden');
                 document.getElementById('employee-section').classList.add('hidden');
+                populateAdminUserSelect();
                 renderAdminView();
             } else {
                 document.getElementById('employee-section').classList.remove('hidden');
@@ -985,55 +1301,10 @@
             }
             syncCategoryVisualTheme();
             renderQuickPresetButtons();
-            updateHoursSummaryBadge();
         }
 
         function triggerFileInput() {
             document.getElementById('admin-file-input').click();
-        }
-
-        function splitCSVLine(line) {
-            const fields = [];
-            let current = '';
-            let inQuotes = false;
-            for (let i = 0; i < line.length; i++) {
-                const ch = line[i];
-                const next = line[i + 1];
-                if (ch === '"' && inQuotes && next === '"') {
-                    current += '"';
-                    i++;
-                } else if (ch === '"') {
-                    inQuotes = !inQuotes;
-                } else if (ch === ',' && !inQuotes) {
-                    fields.push(current.trim());
-                    current = '';
-                } else {
-                    current += ch;
-                }
-            }
-            fields.push(current.trim());
-            return fields;
-        }
-
-        function parseCSV(text) {
-            const lines = text.split(/\r\n|\n/).filter(l => l.trim() !== '');
-            if (lines.length < 2) return [];
-
-            const headers = splitCSVLine(lines[0].replace(/^\uFEFF/, '')).map(h => h.replace(/^"|"$/g, '').trim());
-            const result = [];
-
-            for (let i = 1; i < lines.length; i++) {
-                const cols = splitCSVLine(lines[i]);
-                if (!cols.length || cols.every(c => c === '')) continue;
-
-                const row = {};
-                headers.forEach((h, idx) => {
-                    let val = cols[idx] !== undefined ? cols[idx].replace(/^"|"$/g, '').trim() : '';
-                    row[h] = val;
-                });
-                result.push(row);
-            }
-            return result;
         }
 
         function handleImportFile(event) {
@@ -1060,32 +1331,33 @@
                     let addedCount = 0;
                     showLoading();
 
-                    for (let i = 0; i < importedRows.length; i++) {
-                        const row = importedRows[i];
-                        const empId = (row['工號'] || row.userEmpId || '').toString().trim();
-                        const name = (row['姓名'] || row.userName || '未知').toString().trim();
-                        const category = (row['類別'] || row.category || '請假').toString().trim();
-                        const type = (row['項目'] || row.type || '事假').toString().trim();
-                        const start = (row['開始'] || row.start || '').toString().trim();
-                        const end = (row['結束'] || row.end || '').toString().trim();
+                    for (let row of importedRows) {
+                        const empId = row['工號'] || row.userEmpId || '';
+                        const name = row['姓名'] || row.userName || '未知';
+                        const category = row['類別'] || row.category || '請假';
+                        const type = row['項目'] || row.type || '事假';
+                        const start = row['開始'] || row.start || '';
+                        const end = row['結束'] || row.end || '';
+                        const leaveDate = normalizeDateOnly(row['請假日期'] || row['請假/申請日期'] || row['申請日期'] || row.leaveDate || row.date || start || '');
                         const hours = parseFloat(row['時數'] || row.hours || 0);
-                        const reason = (row['事由'] || row.reason || '').toString().trim();
-                        const status = (row['狀態'] || row.status || '待審核').toString().trim();
+                        const reason = row['事由'] || row.reason || '';
+                        const status = row['狀態'] || row.status || '待審核';
 
-                        const userObj = dbData.users.find(u => (empId && u.empId === empId) || (name && u.name === name));
-                        const userId = userObj ? userObj.id : ('import_' + Date.now() + '_' + i);
+                        const userObj = dbData.users.find(u => u.empId === empId || u.name === name);
+                        const userId = userObj ? userObj.id : ('import_' + Date.now());
 
-                        const isDuplicate = dbData.records.some(r =>
-                            ((empId && r.userEmpId === empId) || (name && r.userName === name)) &&
-                            r.start === start && r.end === end && r.type === type && r.category === category
+                        const isDuplicate = dbData.records.some(r => 
+                            (r.userEmpId === empId || r.userName === name) && 
+                            r.start === start && r.end === end && r.type === type
                         );
 
                         if (!isDuplicate && hours > 0) {
                             const newPayload = {
-                                id: Date.now().toString() + '_' + i + '_' + Math.random().toString(36).substr(2, 4),
+                                id: Date.now().toString() + Math.random().toString(36).substr(2, 4),
                                 userId: userId,
-                                userEmpId: empId || (userObj ? userObj.empId : ''),
-                                userName: name || (userObj ? userObj.name : '未知'),
+                                userEmpId: empId,
+                                userName: name,
+                                leaveDate: leaveDate,
                                 category: category,
                                 type: type,
                                 start: start,
@@ -1095,16 +1367,16 @@
                                 status: status
                             };
 
-                            const ok = await postToCloud('addRecord', { payload: newPayload }, { silent: true, skipRefresh: true });
-                            if (ok) {
-                                dbData.records.push(newPayload);
-                                addedCount++;
-                            }
+                            await postToCloud('addRecord', { payload: newPayload }, { skipRefresh: true });
+                            addedCount++;
                         }
                     }
 
-                    await fetchCloudData();
-                    alert(`匯入完成！成功加入 ${addedCount} 筆考勤紀錄。`);
+                    if (addedCount > 0) {
+                        isSyncingCloud = false;
+                        await fetchCloudData(false);
+                    }
+                    alert(`匯入完成！成功為您加入 ${addedCount} 筆新差勤紀錄。`);
                     renderAdminView();
                 } catch (err) {
                     alert('檔案解析失敗，請確認檔案格式是否正確！' + err.message);
@@ -1114,6 +1386,51 @@
                 }
             };
             reader.readAsText(file, 'UTF-8');
+        }
+
+        function parseCSVLine(line) {
+            const cells = [];
+            let cur = '';
+            let inQuotes = false;
+            for (let i = 0; i < line.length; i++) {
+                const ch = line[i];
+                if (ch === '"') {
+                    if (inQuotes && line[i + 1] === '"') {
+                        cur += '"';
+                        i++;
+                    } else {
+                        inQuotes = !inQuotes;
+                    }
+                } else if (ch === ',' && !inQuotes) {
+                    cells.push(cur.trim());
+                    cur = '';
+                } else {
+                    cur += ch;
+                }
+            }
+            cells.push(cur.trim());
+            return cells;
+        }
+
+        function parseCSV(text) {
+            const lines = String(text || '').split(/\r?\n/).filter(l => l.trim() !== '');
+            if (lines.length < 2) return [];
+
+            const headers = parseCSVLine(lines[0].replace(/^\uFEFF/, '')).map(h => h.replace(/^"|"$/g, '').trim());
+            const result = [];
+
+            for (let i = 1; i < lines.length; i++) {
+                const cells = parseCSVLine(lines[i]);
+                if (!cells.length) continue;
+
+                const row = {};
+                headers.forEach((h, idx) => {
+                    let val = cells[idx] !== undefined ? cells[idx].replace(/^"|"$/g, '').replace(/""/g, '"').trim() : '';
+                    row[h] = val;
+                });
+                result.push(row);
+            }
+            return result;
         }
 
         function openForgotPasswordModal() { document.getElementById('forgot-modal').classList.remove('hidden'); }
@@ -1165,7 +1482,7 @@
             const typeSelect = document.getElementById('apply-type');
             const prevVal = typeSelect.value;
             typeSelect.innerHTML = '';
-            const options = cat === '請假'
+            const options = cat === '請假' 
                 ? ['事假', '病假', '特休', '婚假', '產假', '公假', '喪假']
                 : ['平日加班', '休息日加班', '假日加班'];
             options.forEach(opt => {
@@ -1183,24 +1500,18 @@
             const type = document.getElementById('apply-type').value;
             const hours = parseFloat(document.getElementById('apply-hours').value);
             const startVal = document.getElementById('apply-start').value;
-            const endVal = document.getElementById('apply-end').value;
-
-            if (startVal && endVal && new Date(endVal) <= new Date(startVal)) {
-                return alert('結束時間必須晚於開始時間，請重新確認！');
-            }
-            if (isNaN(hours) || hours <= 0) {
-                return alert('請輸入大於 0 的有效時數！');
-            }
+            const leaveDate = normalizeDateOnly(document.getElementById('apply-date').value || startVal);
 
             const payload = {
                 id: Date.now().toString(),
                 userId: currentUser.id,
                 userEmpId: currentUser.empId || '',
                 userName: currentUser.name,
+                leaveDate: leaveDate,
                 category: category,
                 type: type,
                 start: startVal,
-                end: endVal,
+                end: document.getElementById('apply-end').value,
                 hours: hours,
                 reason: document.getElementById('apply-reason').value,
                 status: '待審核'
@@ -1214,45 +1525,42 @@
 
         function renderUserView() {
             const records = dbData.records.filter(r => String(r.userId) === String(currentUser.id));
-            const approved = records.filter(r => r.status === '已核准');
-            const leaveHrs = approved.filter(r => r.category === '請假').reduce((sum, r) => sum + (parseFloat(r.hours) || 0), 0);
-            const otHrs = approved.filter(r => r.category === '加班').reduce((sum, r) => sum + (parseFloat(r.hours) || 0), 0);
-
-            document.getElementById('user-stat-count').innerText = `${records.length} 筆`;
-            document.getElementById('user-stat-leave-hours').innerText = `${leaveHrs} h`;
-            document.getElementById('user-stat-ot-hours').innerText = `${otHrs} h`;
-
             const tbody = document.getElementById('user-records-tbody');
-            document.getElementById('print-user-header').innerText = `員工工號：${currentUser.empId || ''} | 姓名：${currentUser.name} | 已核准請假：${leaveHrs}h | 已核准加班：${otHrs}h | 列印日期：${new Date().toLocaleDateString('zh-TW')}`;
+            document.getElementById('print-user-header').innerText = `員工工號：${currentUser.empId || ''} | 姓名：${currentUser.name} | 列印日期：${new Date().toLocaleDateString('zh-TW')}`;
 
             tbody.innerHTML = records.map(r => `
                 <tr class="${getRowAccentClass(r.category)}">
+                    <td class="p-2 font-mono text-xs text-slate-700">${getRecordDate(r) || '-'}</td>
                     <td class="p-2">${getCategoryBadge(r.category)}</td>
                     <td class="p-2 font-medium">${r.type}</td>
                     <td class="p-2 text-xs font-mono text-slate-600" title="${formatTime(r.start)} ~ ${formatTime(r.end)}">${formatCompactRange(r.start, r.end)}</td>
-                    <td class="p-2 font-mono font-semibold">${r.hours}h</td>
+                    <td class="p-2 font-mono">${r.hours}h</td>
                     <td class="p-2">${r.reason}</td>
                     <td class="p-2">${getStatusBadge(r.status)}</td>
                     <td class="p-2 no-print">
                         ${r.status === '待審核' ? `<button onclick="deleteRecord('${r.id}')" class="text-red-500 hover:text-red-700 text-xs">刪除</button>` : '-'}
                     </td>
                 </tr>
-            `).join('') || `<tr><td colspan="7" class="p-4 text-center text-slate-400">尚無紀錄</td></tr>`;
+            `).join('') || `<tr><td colspan="8" class="p-4 text-center text-slate-400">尚無紀錄</td></tr>`;
         }
 
         function renderAdminView() {
-            const records = dbData.records;
+            populateAdminUserSelect();
+            const filterDate = normalizeDateOnly(document.getElementById('admin-filter-date')?.value || '');
+            const records = filterDate
+                ? dbData.records.filter(r => getRecordDate(r) === filterDate)
+                : dbData.records;
             const users = dbData.users;
 
-            const pendingCount = records.filter(r => r.status === '待審核').length;
+            document.getElementById('stat-total').innerText = records.length;
             const approved = records.filter(r => r.status === '已核准');
-            const totalLeaveHours = approved.filter(r => r.category === '請假').reduce((sum, r) => sum + (parseFloat(r.hours) || 0), 0);
-            const totalOTHours = approved.filter(r => r.category === '加班').reduce((sum, r) => sum + (parseFloat(r.hours) || 0), 0);
+            const totalOTHours = approved.filter(r => r.category === '加班').reduce((a, b) => a + (parseFloat(b.hours) || 0), 0);
+            const totalLeaveHours = approved.filter(r => r.category === '請假').reduce((a, b) => a + (parseFloat(b.hours) || 0), 0);
+            const pendingCount = records.filter(r => r.status === '待審核').length;
 
-            document.getElementById('stat-total').innerText = `${records.length} 件`;
-            document.getElementById('stat-pending').innerText = `${pendingCount} 件`;
-            document.getElementById('stat-leave-hours').innerText = `${totalLeaveHours} h`;
-            document.getElementById('stat-overtime-hours').innerText = `${totalOTHours} h`;
+            document.getElementById('stat-overtime-hours').innerText = `${totalOTHours}h`;
+            document.getElementById('stat-leave-hours').innerText = `${totalLeaveHours}h`;
+            document.getElementById('stat-pending-count').innerText = `${pendingCount}`;
             document.getElementById('print-admin-date').innerText = `列印時間：${new Date().toLocaleString('zh-TW', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })}`;
 
             const tbody = document.getElementById('admin-records-tbody');
@@ -1260,10 +1568,11 @@
                 <tr class="${getRowAccentClass(r.category)}">
                     <td class="p-2 font-mono text-xs text-slate-500">${r.userEmpId || '-'}</td>
                     <td class="p-2 font-medium">${r.userName}</td>
+                    <td class="p-2 font-mono text-xs text-slate-700">${getRecordDate(r) || '-'}</td>
                     <td class="p-2">${getCategoryBadge(r.category)}</td>
                     <td class="p-2">${r.type}</td>
                     <td class="p-2 text-xs font-mono text-slate-600" title="${formatTime(r.start)} ~ ${formatTime(r.end)}">${formatCompactRange(r.start, r.end)}</td>
-                    <td class="p-2 font-mono font-semibold">${r.hours}h</td>
+                    <td class="p-2 font-mono">${r.hours}h</td>
                     <td class="p-2">${r.reason}</td>
                     <td class="p-2">${getStatusBadge(r.status)}</td>
                     <td class="p-2 no-print space-x-1">
@@ -1274,7 +1583,7 @@
                         <button onclick="deleteRecord('${r.id}')" class="text-red-500 hover:underline text-xs">刪除</button>
                     </td>
                 </tr>
-            `).join('') || `<tr><td colspan="9" class="p-4 text-center text-slate-400">尚無紀錄</td></tr>`;
+            `).join('') || `<tr><td colspan="10" class="p-4 text-center text-slate-400">尚無紀錄</td></tr>`;
 
             const showResigned = document.getElementById('show-resigned-checkbox')?.checked || false;
             const visibleUsers = users.filter(u => isUserVisibleOnDate(u));
@@ -1368,20 +1677,112 @@
             return `<span class="bg-amber-50 text-amber-700 text-xs px-2 py-0.5 rounded">待審核</span>`;
         }
 
-        function formatTime(str) { return str ? str.replace('T', ' ').slice(0, 16) : ''; }
+        function pad2(n) {
+            return String(n).padStart(2, '0');
+        }
+
+        // 統一解析各種時間格式：
+        // - ISO 字串 ("2026-11-30T07:30:00", "2026-11-30 07:30", "2026-11-30T07:30:00.000Z")
+        // - 台灣/斜線格式 ("2026/11/30 上午 07:30:00", "2026/11/30 17:00", "2026-11-30 上午 7:30")
+        // - 純日期 ("2026-11-30" / "2026/11/30")
+        // - Date 物件或 timestamp 數字
+        function parseFlexibleDateTime(val) {
+            if (val === null || val === undefined || val === '') return null;
+
+            if (val instanceof Date) {
+                if (isNaN(val.getTime())) return null;
+                return {
+                    year: String(val.getFullYear()),
+                    month: pad2(val.getMonth() + 1),
+                    day: pad2(val.getDate()),
+                    hour: pad2(val.getHours()),
+                    minute: pad2(val.getMinutes()),
+                    second: pad2(val.getSeconds()),
+                    hasTime: true
+                };
+            }
+
+            if (typeof val === 'number') {
+                const dt = new Date(val);
+                if (isNaN(dt.getTime())) return null;
+                return parseFlexibleDateTime(dt);
+            }
+
+            const raw = String(val).trim();
+            if (!raw) return null;
+
+            // 若是含時區 Z 或 +HH:MM / -HH:MM 的 ISO 字串，交由 JS Date 轉為當地時區
+            if (/^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})$/i.test(raw)) {
+                const dt = new Date(raw);
+                if (!isNaN(dt.getTime())) return parseFlexibleDateTime(dt);
+            }
+
+            // 擷取日期部分 (YYYY-MM-DD 或 YYYY/MM/DD)
+            const dateMatch = raw.match(/(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+            if (!dateMatch) {
+                const fallbackDt = new Date(raw);
+                if (!isNaN(fallbackDt.getTime())) return parseFlexibleDateTime(fallbackDt);
+                return null;
+            }
+
+            const year = dateMatch[1];
+            const month = pad2(dateMatch[2]);
+            const day = pad2(dateMatch[3]);
+
+            // 擷取時間部分（支援 12/24 小時制與上午/下午/AM/PM）
+            const rest = raw.slice(dateMatch.index + dateMatch[0].length);
+            const periodMatch = rest.match(/(上午|下午|AM|PM)/i);
+            const timeMatch = rest.match(/(\d{1,2}):(\d{1,2})(?::(\d{1,2}))?/);
+
+            if (!timeMatch) {
+                return {
+                    year,
+                    month,
+                    day,
+                    hour: '00',
+                    minute: '00',
+                    second: '00',
+                    hasTime: false
+                };
+            }
+
+            let h = parseInt(timeMatch[1], 10);
+            const min = parseInt(timeMatch[2], 10);
+            const sec = timeMatch[3] ? parseInt(timeMatch[3], 10) : 0;
+
+            if (periodMatch) {
+                const p = periodMatch[1].toUpperCase();
+                if ((p === '下午' || p === 'PM') && h < 12) h += 12;
+                if ((p === '上午' || p === 'AM') && h === 12) h = 0;
+            }
+
+            return {
+                year,
+                month,
+                day,
+                hour: pad2(h),
+                minute: pad2(min),
+                second: pad2(sec),
+                hasTime: true
+            };
+        }
+
+        function formatTime(str) {
+            const p = parseFlexibleDateTime(str);
+            if (!p) return str ? String(str).trim() : '';
+            if (!p.hasTime) return `${p.year}-${p.month}-${p.day}`;
+            return `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}`;
+        }
 
         function parseDateTimeParts(str) {
-            if (!str) return null;
-            const norm = str.replace(' ', 'T');
-            const [datePart, timePart] = norm.split('T');
-            if (!datePart || !timePart) return null;
-            const segs = datePart.split('-');
-            if (segs.length !== 3) return null;
+            const p = parseFlexibleDateTime(str);
+            if (!p) return null;
             return {
-                year: segs[0],
-                month: segs[1].padStart(2, '0'),
-                day: segs[2].padStart(2, '0'),
-                hm: timePart.slice(0, 5)
+                year: p.year,
+                month: p.month,
+                day: p.day,
+                hm: p.hasTime ? `${p.hour}:${p.minute}` : '00:00',
+                hasTime: p.hasTime
             };
         }
 
@@ -1389,48 +1790,73 @@
             const s = parseDateTimeParts(startStr);
             const e = parseDateTimeParts(endStr);
             if (!s && !e) return '';
-            if (!s) return `${e.month}/${e.day} ${e.hm}`;
-            if (!e) return `${s.month}/${s.day} ${s.hm}`;
+            if (!s) return e.hasTime ? `${e.month}/${e.day} ${e.hm}` : `${e.month}/${e.day}`;
+            if (!e) return s.hasTime ? `${s.month}/${s.day} ${s.hm}` : `${s.month}/${s.day}`;
 
             const sameDay = s.year === e.year && s.month === e.month && s.day === e.day;
             if (sameDay) {
+                if (!s.hasTime && !e.hasTime) return `${s.month}/${s.day}`;
                 return `${s.month}/${s.day} ${s.hm}~${e.hm}`;
             }
             const sameYear = s.year === e.year;
-            const startLabel = sameYear ? `${s.month}/${s.day} ${s.hm}` : `${s.year}/${s.month}/${s.day} ${s.hm}`;
-            const endLabel = sameYear ? `${e.month}/${e.day} ${e.hm}` : `${e.year}/${e.month}/${e.day} ${e.hm}`;
+            const startLabel = sameYear
+                ? (s.hasTime ? `${s.month}/${s.day} ${s.hm}` : `${s.month}/${s.day}`)
+                : (s.hasTime ? `${s.year}/${s.month}/${s.day} ${s.hm}` : `${s.year}/${s.month}/${s.day}`);
+            const endLabel = sameYear
+                ? (e.hasTime ? `${e.month}/${e.day} ${e.hm}` : `${e.month}/${e.day}`)
+                : (e.hasTime ? `${e.year}/${e.month}/${e.day} ${e.hm}` : `${e.year}/${e.month}/${e.day}`);
             return `${startLabel} → ${endLabel}`;
         }
 
         function downloadCSV(dataArray, filename) {
-            if (!dataArray.length) return alert('無資料可匯出！');
-            let csv = "\uFEFF" + Object.keys(dataArray[0]).join(",") + "\r\n";
-            dataArray.forEach(row => {
-                csv += Object.values(row).map(v => `"${(v || '').toString().replace(/"/g, '""')}"`).join(",") + "\r\n";
-            });
+            if (!Array.isArray(dataArray) || !dataArray.length) return alert('無資料可匯出！');
+            const headers = Object.keys(dataArray[0]);
+            const csvBody = dataArray.map(row =>
+                headers.map(h => {
+                    const raw = row[h] === undefined || row[h] === null ? '' : String(row[h]);
+                    return `"${raw.replace(/"/g, '""')}"`;
+                }).join(",")
+            ).join("\r\n");
+
+            const csv = "\uFEFF" + headers.map(h => `"${String(h).replace(/"/g, '""')}"`).join(",") + "\r\n" + csvBody;
             const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
             const url = URL.createObjectURL(blob);
             const link = document.createElement("a");
             link.href = url;
-            link.download = filename;
+            link.setAttribute("download", filename);
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);
             setTimeout(() => URL.revokeObjectURL(url), 1000);
         }
 
-        function exportUserCSV() {
-            const exportData = dbData.records.filter(r => String(r.userId) === String(currentUser.id)).map(r => ({
-                "工號": r.userEmpId || '', "姓名": r.userName, "類別": r.category, "項目": r.type, "開始": formatTime(r.start), "結束": formatTime(r.end), "時數": r.hours, "事由": r.reason, "狀態": r.status
+        function buildExportRows(records) {
+            return records.map(r => ({
+                "工號": r.userEmpId || '',
+                "姓名": r.userName || '',
+                "請假/申請日期": getRecordDate(r),
+                "類別": r.category || '',
+                "項目": r.type || '',
+                "開始": formatTime(r.start),
+                "結束": formatTime(r.end),
+                "時數": r.hours ?? 0,
+                "事由": r.reason || '',
+                "狀態": r.status || ''
             }));
-            downloadCSV(exportData, `個人考勤明細表_${currentUser.empId}_${currentUser.name}.csv`);
+        }
+
+        function exportUserCSV() {
+            const mine = dbData.records.filter(r => String(r.userId) === String(currentUser.id));
+            downloadCSV(buildExportRows(mine), `個人差勤明細表_${currentUser.empId || ''}_${currentUser.name}.csv`);
         }
 
         function exportAllCSV() {
-            const exportData = dbData.records.map(r => ({
-                "工號": r.userEmpId || '', "姓名": r.userName, "類別": r.category, "項目": r.type, "開始": formatTime(r.start), "結束": formatTime(r.end), "時數": r.hours, "事由": r.reason, "狀態": r.status
-            }));
-            downloadCSV(exportData, `全體員工考勤明細總表_${dbData.companyName}.csv`);
+            const filterDate = normalizeDateOnly(document.getElementById('admin-filter-date')?.value || '');
+            const targetRecords = filterDate
+                ? dbData.records.filter(r => getRecordDate(r) === filterDate)
+                : dbData.records;
+            const suffix = filterDate ? `_${filterDate}` : '';
+            downloadCSV(buildExportRows(targetRecords), `全體差勤明細總表_${dbData.companyName}${suffix}.csv`);
         }
     </script>
 </body>
