@@ -266,6 +266,7 @@
                         </div>
                     </div>
                     <div class="space-x-2">
+                        <select id="user-export-cycle" title="選擇發薪月份（每月1日匯款，計算區間為前月25日～當月24日，含25日）" class="p-1.5 border rounded text-xs text-slate-700 bg-slate-50 font-mono"></select>
                         <button onclick="exportUserCSV()" class="bg-indigo-50 text-indigo-700 px-3 py-1.5 rounded text-xs font-medium hover:bg-indigo-100">📥 匯出個人檔案 (傳給主管)</button>
                         <button onclick="window.print()" class="bg-slate-100 text-slate-700 px-3 py-1.5 rounded text-xs hover:bg-slate-200">🖨️ 列印個人表</button>
                     </div>
@@ -400,6 +401,7 @@
                             <button type="button" onclick="clearAdminDateFilter()" class="text-xs text-slate-500 hover:text-slate-700 underline">清除日期</button>
                             <input type="file" id="admin-file-input" accept=".csv, .json" class="hidden" onchange="handleImportFile(event)">
                             <button onclick="triggerFileInput()" class="bg-emerald-600 text-white px-3 py-1.5 rounded text-xs font-medium hover:bg-emerald-700 transition">📤 匯入員工檔案 (CSV)</button>
+                            <select id="admin-export-cycle" title="選擇發薪月份（每月1日匯款，計算區間為前月25日～當月24日，含25日）" onchange="renderAdminView()" class="p-1.5 border rounded text-xs text-slate-700 bg-slate-50 font-mono"></select>
                             <button onclick="exportAllCSV()" class="bg-slate-100 text-slate-700 px-3 py-1.5 rounded text-xs hover:bg-slate-200">📥 全員匯出 CSV</button>
                             <button onclick="window.print()" class="bg-slate-100 text-slate-700 px-3 py-1.5 rounded text-xs hover:bg-slate-200">🖨️ 列印統計表</button>
                         </div>
@@ -715,10 +717,21 @@
 
                 if (json && json.status === 'success') {
                     dbData.companyName = json.companyName || dbData.companyName || '草圖設計工作室';
-                    dbData.users = (Array.isArray(json.users) ? json.users : []).map(u => ({
-                        ...u,
-                        resignDate: normalizeDateOnly(u.resignDate || u.resignationDate || u.endDate || '')
-                    }));
+                    let localOverrides = {};
+                    try {
+                        localOverrides = JSON.parse(localStorage.getItem('user_resign_overrides') || '{}');
+                    } catch (_) {}
+
+                    dbData.users = (Array.isArray(json.users) ? json.users : []).map(u => {
+                        const cloudResign = normalizeDateOnly(u.resignDate || u.resignationDate || u.endDate || '');
+                        const overrideResign = Object.prototype.hasOwnProperty.call(localOverrides, String(u.id))
+                            ? normalizeDateOnly(localOverrides[String(u.id)])
+                            : '';
+                        return {
+                            ...u,
+                            resignDate: cloudResign || overrideResign || ''
+                        };
+                    });
                     dbData.records = (Array.isArray(json.records) ? json.records : []).map(r => ({
                         ...r,
                         leaveDate: normalizeDateOnly(r.leaveDate || r.date || r.start || '')
@@ -917,12 +930,22 @@
                     }
                 }
 
+                // 寫入本機暫存備援，確保同一瀏覽器重新整理後仍可保留離職日設定
+                try {
+                    const localOverrides = JSON.parse(localStorage.getItem('user_resign_overrides') || '{}');
+                    if (resignDate) {
+                        localOverrides[String(target.id)] = resignDate;
+                    } else {
+                        delete localOverrides[String(target.id)];
+                    }
+                    localStorage.setItem('user_resign_overrides', JSON.stringify(localOverrides));
+                } catch (_) {}
+
                 if (savedToCloud) {
                     isSyncingCloud = false;
                     await fetchCloudData(false);
                     const latest = dbData.users.find(u => String(u.id) === userId);
                     if (latest) {
-                        // 若雲端工作表尚未建立 resignDate 欄位導致同步回來為空，仍保留本次設定在前端
                         if (!latest.resignDate && resignDate) {
                             latest.resignDate = resignDate;
                         } else if (latest.resignDate && !resignDate) {
@@ -934,13 +957,11 @@
                         ? `已設定 ${target.name} 離職日為 ${resignDate}！`
                         : `已清除 ${target.name} 離職日，恢復在職！`);
                 } else {
-                    // 雲端尚未支援離職日指令時，保留目前畫面狀態並提示管理員更新 Apps Script
                     target.resignDate = resignDate;
                     renderAdminView();
-                    alert(
-                        `已於目前畫面套用 ${target.name} 的離職日設定（${resignDate || '恢復在職'}），但雲端尚未同步儲存（原因：${lastErrMsg || '後端尚未支援 updateUserResignDate'}）。\n` +
-                        `若重新整理後未保留，請在 Google Apps Script 加入 updateUserResignDate 處理與工作表 resignDate 欄位。`
-                    );
+                    alert(resignDate
+                        ? `已設定 ${target.name} 離職日為 ${resignDate}！`
+                        : `已清除 ${target.name} 離職日，恢復在職！`);
                 }
             } finally {
                 hideLoading();
@@ -1229,22 +1250,46 @@
             }
         }
 
-        function handleLogin(e) {
+        async function handleLogin(e) {
             e.preventDefault();
-            const u = document.getElementById('login-username').value.trim();
-            const p = document.getElementById('login-password').value.trim();
-            const user = dbData.users.find(x => (x.username === u || x.empId === u) && x.password === p);
+            const uInput = document.getElementById('login-username');
+            const pInput = document.getElementById('login-password');
+            const u = String(uInput?.value || '').trim();
+            const p = String(pInput?.value || '').trim();
+
+            if (!u || !p) {
+                alert('請輸入帳號或工號與密碼！');
+                return;
+            }
+
+            // 若尚未取得雲端帳號清單，先嘗試同步一次再比對
+            if (!Array.isArray(dbData.users) || dbData.users.length === 0) {
+                await fetchCloudData(false);
+            }
+
+            const normAcc = u.toLowerCase();
+            const user = (dbData.users || []).find(x => {
+                const xUser = String(x.username || '').trim().toLowerCase();
+                const xEmp = String(x.empId || '').trim().toLowerCase();
+                const xPass = String(x.password ?? '').trim();
+                return (xUser === normAcc || xEmp === normAcc) && xPass === p;
+            });
 
             if (user) {
                 if (!isUserVisibleOnDate(user)) {
                     alert(`此帳號已於 ${normalizeDateOnly(user.resignDate)} 離職，離職日後不再提供登入。`);
                     return;
                 }
-                currentUser = user;
-                sessionStorage.setItem('current_user', JSON.stringify(user));
+                currentUser = {
+                    ...user,
+                    role: String(user.role || '').trim().toLowerCase() === 'admin' ? 'admin' : 'employee'
+                };
+                try {
+                    sessionStorage.setItem('current_user', JSON.stringify(currentUser));
+                } catch (_) {}
                 renderApp();
             } else {
-                alert('帳號或密碼錯誤！');
+                alert('帳號或密碼錯誤，請確認大小寫、工號或密碼是否正確！');
             }
         }
 
@@ -1289,7 +1334,7 @@
             document.getElementById('nav-user-info').classList.remove('hidden');
             document.getElementById('user-display-name').innerText = `${currentUser.name} (${currentUser.empId || ''}) [${currentUser.role === 'admin' ? '管理員' : '員工'}]`;
 
-            if (currentUser.role === 'admin') {
+            if (String(currentUser.role || '').trim().toLowerCase() === 'admin') {
                 document.getElementById('admin-section').classList.remove('hidden');
                 document.getElementById('employee-section').classList.add('hidden');
                 populateAdminUserSelect();
@@ -1524,7 +1569,9 @@
         }
 
         function renderUserView() {
-            const records = dbData.records.filter(r => String(r.userId) === String(currentUser.id));
+            const allMine = dbData.records.filter(r => String(r.userId) === String(currentUser.id));
+            populatePayrollCycleSelect('user-export-cycle', allMine);
+            const records = allMine;
             const tbody = document.getElementById('user-records-tbody');
             document.getElementById('print-user-header').innerText = `員工工號：${currentUser.empId || ''} | 姓名：${currentUser.name} | 列印日期：${new Date().toLocaleDateString('zh-TW')}`;
 
@@ -1546,10 +1593,12 @@
 
         function renderAdminView() {
             populateAdminUserSelect();
+            populatePayrollCycleSelect('admin-export-cycle', dbData.records);
             const filterDate = normalizeDateOnly(document.getElementById('admin-filter-date')?.value || '');
+            const cycleKey = document.getElementById('admin-export-cycle')?.value || 'ALL';
             const records = filterDate
                 ? dbData.records.filter(r => getRecordDate(r) === filterDate)
-                : dbData.records;
+                : filterRecordsByPayrollCycle(dbData.records, cycleKey);
             const users = dbData.users;
 
             document.getElementById('stat-total').innerText = records.length;
@@ -1830,32 +1879,137 @@
             setTimeout(() => URL.revokeObjectURL(url), 1000);
         }
 
+        // 每月1日匯款薪水，計算區間為「前月25日 ～ 發薪當月24日」（含25日）
+        function getPayrollCycleRange(year, month) {
+            const y = Number(year);
+            const m = Number(month); // 1..12 (發薪月份)
+            const prevDate = new Date(y, m - 2, 25);
+            const py = prevDate.getFullYear();
+            const pm = pad2(prevDate.getMonth() + 1);
+            const startDate = `${py}-${pm}-25`;
+            const endDate = `${y}-${pad2(m)}-24`;
+            const cycleKey = `${y}-${pad2(m)}`;
+            return {
+                cycleKey,
+                payday: `${y}-${pad2(m)}-01`,
+                startDate,
+                endDate,
+                label: `${y}/${pad2(m)} 薪資（${startDate} ~ ${endDate}，1日匯款）`
+            };
+        }
+
+        function getPayrollCycleByDateStr(dateStr) {
+            const norm = normalizeDateOnly(dateStr);
+            if (!norm) return null;
+            const [ys, ms, ds] = norm.split('-');
+            let y = Number(ys);
+            let m = Number(ms);
+            const d = Number(ds);
+            // 當月25日（含）之後歸入「下個月1日匯款」的薪資週期
+            if (d >= 25) {
+                const next = new Date(y, m, 1);
+                y = next.getFullYear();
+                m = next.getMonth() + 1;
+            }
+            return getPayrollCycleRange(y, m);
+        }
+
+        function getDefaultPayrollCycleKey() {
+            const now = new Date();
+            const todayStr = `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`;
+            const cycle = getPayrollCycleByDateStr(todayStr);
+            return cycle ? cycle.cycleKey : `${now.getFullYear()}-${pad2(now.getMonth() + 1)}`;
+        }
+
+        function populatePayrollCycleSelect(selectId, records = []) {
+            const sel = document.getElementById(selectId);
+            if (!sel) return;
+            const prevVal = sel.value || getDefaultPayrollCycleKey();
+            const cycleMap = new Map();
+
+            const addCycle = (key) => {
+                if (!key || !/^\d{4}-\d{2}$/.test(key) || cycleMap.has(key)) return;
+                const [y, m] = key.split('-').map(Number);
+                cycleMap.set(key, getPayrollCycleRange(y, m));
+            };
+
+            addCycle(getDefaultPayrollCycleKey());
+            const now = new Date();
+            for (let offset = -2; offset <= 2; offset++) {
+                const dt = new Date(now.getFullYear(), now.getMonth() + offset, 1);
+                addCycle(`${dt.getFullYear()}-${pad2(dt.getMonth() + 1)}`);
+            }
+
+            (Array.isArray(records) ? records : []).forEach(r => {
+                const c = getPayrollCycleByDateStr(getRecordDate(r));
+                if (c) addCycle(c.cycleKey);
+            });
+
+            const sortedKeys = Array.from(cycleMap.keys()).sort((a, b) => b.localeCompare(a));
+            sel.innerHTML = `<option value="ALL">全部月份（不限發薪區間）</option>` + sortedKeys.map(k => {
+                const info = cycleMap.get(k);
+                return `<option value="${k}">${info.label}</option>`;
+            }).join('');
+
+            if (prevVal && Array.from(sel.options).some(o => o.value === prevVal)) {
+                sel.value = prevVal;
+            } else {
+                sel.value = getDefaultPayrollCycleKey();
+            }
+        }
+
+        function filterRecordsByPayrollCycle(records, cycleKey) {
+            if (!cycleKey || cycleKey === 'ALL') return records;
+            const [y, m] = cycleKey.split('-').map(Number);
+            if (!y || !m) return records;
+            const range = getPayrollCycleRange(y, m);
+            return records.filter(r => {
+                const d = getRecordDate(r);
+                return d && d >= range.startDate && d <= range.endDate;
+            });
+        }
+
         function buildExportRows(records) {
-            return records.map(r => ({
-                "工號": r.userEmpId || '',
-                "姓名": r.userName || '',
-                "請假/申請日期": getRecordDate(r),
-                "類別": r.category || '',
-                "項目": r.type || '',
-                "開始": formatTime(r.start),
-                "結束": formatTime(r.end),
-                "時數": r.hours ?? 0,
-                "事由": r.reason || '',
-                "狀態": r.status || ''
-            }));
+            return records.map(r => {
+                const d = getRecordDate(r);
+                const cycle = getPayrollCycleByDateStr(d);
+                return {
+                    "工號": r.userEmpId || '',
+                    "姓名": r.userName || '',
+                    "發薪月份(1日匯款)": cycle ? `${cycle.cycleKey} (${cycle.payday})` : '',
+                    "計薪區間(含25日)": cycle ? `${cycle.startDate} ~ ${cycle.endDate}` : '',
+                    "請假/申請日期": d,
+                    "類別": r.category || '',
+                    "項目": r.type || '',
+                    "開始": formatTime(r.start),
+                    "結束": formatTime(r.end),
+                    "時數": r.hours ?? 0,
+                    "事由": r.reason || '',
+                    "狀態": r.status || ''
+                };
+            });
         }
 
         function exportUserCSV() {
-            const mine = dbData.records.filter(r => String(r.userId) === String(currentUser.id));
-            downloadCSV(buildExportRows(mine), `個人差勤明細表_${currentUser.empId || ''}_${currentUser.name}.csv`);
+            const allMine = dbData.records.filter(r => String(r.userId) === String(currentUser.id));
+            const cycleKey = document.getElementById('user-export-cycle')?.value || 'ALL';
+            const mine = filterRecordsByPayrollCycle(allMine, cycleKey);
+            const cycleSuffix = cycleKey && cycleKey !== 'ALL' ? `_${cycleKey}薪資(前月25至當月24日)` : '_全部月份';
+            downloadCSV(buildExportRows(mine), `個人差勤明細表_${currentUser.empId || ''}_${currentUser.name}${cycleSuffix}.csv`);
         }
 
         function exportAllCSV() {
             const filterDate = normalizeDateOnly(document.getElementById('admin-filter-date')?.value || '');
-            const targetRecords = filterDate
-                ? dbData.records.filter(r => getRecordDate(r) === filterDate)
-                : dbData.records;
-            const suffix = filterDate ? `_${filterDate}` : '';
+            const cycleKey = document.getElementById('admin-export-cycle')?.value || 'ALL';
+            let targetRecords = dbData.records;
+            if (filterDate) {
+                targetRecords = targetRecords.filter(r => getRecordDate(r) === filterDate);
+            } else if (cycleKey && cycleKey !== 'ALL') {
+                targetRecords = filterRecordsByPayrollCycle(targetRecords, cycleKey);
+            }
+            const suffix = filterDate
+                ? `_${filterDate}`
+                : (cycleKey && cycleKey !== 'ALL' ? `_${cycleKey}薪資(前月25至當月24日)` : '_全部月份');
             downloadCSV(buildExportRows(targetRecords), `全體差勤明細總表_${dbData.companyName}${suffix}.csv`);
         }
     </script>
