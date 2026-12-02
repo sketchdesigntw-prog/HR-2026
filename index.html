@@ -30,7 +30,7 @@
     </div>
 
     <!-- 頂部導覽列（登入後顯示） -->
-    <nav id="main-navbar" class="hidden bg-slate-900 text-white px-6 py-3.5 shadow-md no-print flex justify-between items-center border-b border-slate-800">
+    <nav id="main-navbar" class="hidden bg-slate-900 text-white px-4 sm:px-6 py-3.5 shadow-md no-print flex flex-wrap justify-between items-center gap-2 border-b border-slate-800">
         <div class="flex items-center space-x-3">
             <div class="w-8 h-8 rounded-lg bg-indigo-500/20 border border-indigo-400/30 flex items-center justify-center text-indigo-300 font-bold text-sm">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
@@ -177,98 +177,188 @@
         </div>
     </div>
 
-    <div id="main-app-container" class="hidden container mx-auto p-4 max-w-6xl">
+    <div id="main-app-container" class="hidden container mx-auto px-4 py-6 max-w-5xl">
 
-        <!-- 2. 員工操作區塊 -->
-        <div id="employee-section" class="hidden space-y-5">
-            <div id="apply-card" class="bg-white p-5 rounded-xl shadow-sm border-2 border-amber-200 no-print transition-colors">
-                <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
-                    <div class="flex flex-wrap items-center gap-2">
-                        <h3 class="text-base font-bold text-slate-700">新增請假 / 加班申請</h3>
-                        <span id="apply-mode-tag" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300">🏖️ 請假模式</span>
-                        <span class="text-[11px] text-slate-400">標準工時 07:30 ~ 16:30｜加班自 17:00 起算</span>
+        <!-- 2. 員工操作區塊（簡單清晰好填寫三步驟版面） -->
+        <div id="employee-section" class="hidden space-y-6">
+
+            <!-- 申請表單主卡片 -->
+            <div id="apply-card" class="bg-white rounded-2xl shadow-sm border-2 border-amber-300 overflow-hidden no-print transition-colors">
+                <!-- 卡片頂部標題列 -->
+                <div id="apply-card-header" class="bg-amber-50/80 border-b border-amber-200/80 px-5 sm:px-7 py-4 flex flex-wrap items-center justify-between gap-2 transition-colors">
+                    <div>
+                        <div class="flex items-center gap-2.5">
+                            <h2 class="text-lg font-extrabold text-slate-800 tracking-tight">線上請假 / 加班申請單</h2>
+                            <span id="apply-mode-tag" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300">🏖️ 請假模式</span>
+                        </div>
+                        <p class="text-xs text-slate-500 mt-1">依照下方 3 個簡單步驟點選，系統會自動幫您算好時間與時數</p>
                     </div>
+                    <button type="button" onclick="resetApplyForm()" class="text-xs text-slate-500 hover:text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-lg transition">
+                        ↺ 清空重填
+                    </button>
                 </div>
 
-                <form onsubmit="handleApply(event)" class="space-y-3 text-sm">
-                    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
-                        <div>
-                            <label class="block text-xs text-slate-500 mb-1">類別</label>
-                            <select id="apply-category" class="w-full p-2 border-2 rounded font-bold transition-colors border-amber-300 bg-amber-50/50 text-amber-900" onchange="onCategoryOrTypeChange()">
-                                <option value="請假">🏖️ 請假</option>
-                                <option value="加班">⏱️ 加班</option>
-                            </select>
+                <form onsubmit="handleApply(event)" class="p-5 sm:p-7 space-y-6">
+                    <!-- 隱藏的原始 select 保持相容性 -->
+                    <select id="apply-category" class="hidden" onchange="onCategoryOrTypeChange()">
+                        <option value="請假">請假</option>
+                        <option value="加班">加班</option>
+                    </select>
+                    <select id="apply-type" class="hidden" onchange="onCategoryOrTypeChange()"></select>
+
+                    <!-- 步驟 1：選擇申請類型與假別 -->
+                    <div class="space-y-3">
+                        <div class="flex items-center gap-2">
+                            <span id="step1-badge" class="w-6 h-6 rounded-full bg-amber-500 text-white text-xs font-bold flex items-center justify-center shadow-sm">1</span>
+                            <h3 class="text-sm font-bold text-slate-800">選擇申請類型與項目</h3>
                         </div>
-                        <div>
-                            <label class="block text-xs text-slate-500 mb-1">項目</label>
-                            <select id="apply-type" class="w-full p-2 border rounded bg-white" onchange="onCategoryOrTypeChange()"></select>
+
+                        <!-- 大型請假 / 加班切換卡片 -->
+                        <div class="grid grid-cols-2 gap-3 sm:gap-4">
+                            <button type="button" id="mode-btn-leave" onclick="selectApplicationCategory('請假')" class="text-left p-3.5 sm:p-4 rounded-xl border-2 border-amber-400 bg-amber-50/70 shadow-sm transition flex items-center justify-between">
+                                <div class="flex items-center gap-3">
+                                    <span class="text-2xl sm:text-3xl">🏖️</span>
+                                    <div>
+                                        <div class="font-extrabold text-sm sm:text-base text-amber-950">我要請假</div>
+                                        <div class="text-[11px] sm:text-xs text-amber-700/90 mt-0.5">標準班表 07:30 ~ 16:30</div>
+                                    </div>
+                                </div>
+                                <span id="mode-check-leave" class="w-5 h-5 rounded-full bg-amber-500 text-white text-xs flex items-center justify-center font-bold">✓</span>
+                            </button>
+
+                            <button type="button" id="mode-btn-overtime" onclick="selectApplicationCategory('加班')" class="text-left p-3.5 sm:p-4 rounded-xl border-2 border-slate-200 bg-white hover:border-emerald-300 hover:bg-emerald-50/20 transition flex items-center justify-between">
+                                <div class="flex items-center gap-3">
+                                    <span class="text-2xl sm:text-3xl">⏱️</span>
+                                    <div>
+                                        <div class="font-extrabold text-sm sm:text-base text-slate-700">我要加班</div>
+                                        <div class="text-[11px] sm:text-xs text-slate-500 mt-0.5">平日自 17:00 起算</div>
+                                    </div>
+                                </div>
+                                <span id="mode-check-overtime" class="hidden w-5 h-5 rounded-full bg-emerald-500 text-white text-xs flex items-center justify-center font-bold">✓</span>
+                            </button>
                         </div>
-                        <div>
-                            <div class="flex justify-between items-center mb-1">
-                                <label class="block text-xs text-slate-500">申請 / 請假日期</label>
-                                <div class="space-x-1 text-[11px]">
-                                    <button type="button" onclick="shiftApplyDate(0)" class="text-indigo-600 hover:underline">今天</button>
-                                    <button type="button" onclick="shiftApplyDate(-1)" class="text-slate-500 hover:underline">昨天</button>
-                                    <button type="button" onclick="shiftApplyDate(1)" class="text-slate-500 hover:underline">明天</button>
+
+                        <!-- 假別 / 加班項目按鈕群組 -->
+                        <div class="pt-1">
+                            <label id="type-pills-label" class="block text-xs font-semibold text-slate-500 mb-2">請點選假別：</label>
+                            <div id="apply-type-pills" class="flex flex-wrap gap-2"></div>
+                        </div>
+                    </div>
+
+                    <hr class="border-slate-100">
+
+                    <!-- 步驟 2：選擇日期與時段 -->
+                    <div class="space-y-4">
+                        <div class="flex items-center gap-2">
+                            <span id="step2-badge" class="w-6 h-6 rounded-full bg-amber-500 text-white text-xs font-bold flex items-center justify-center shadow-sm">2</span>
+                            <h3 class="text-sm font-bold text-slate-800">選擇日期與時數</h3>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
+                            <!-- 日期選擇 -->
+                            <div class="md:col-span-5 bg-slate-50 p-3.5 rounded-xl border border-slate-200/80 space-y-2">
+                                <div class="flex items-center justify-between">
+                                    <label for="apply-date" class="text-xs font-bold text-slate-700">📅 申請日期</label>
+                                    <div class="flex items-center gap-1">
+                                        <button type="button" onclick="shiftApplyDate(-1)" class="px-2 py-0.5 rounded-md bg-white border border-slate-200 hover:border-indigo-400 text-xs text-slate-600 transition">昨天</button>
+                                        <button type="button" onclick="shiftApplyDate(0)" class="px-2 py-0.5 rounded-md bg-indigo-50 border border-indigo-200 hover:bg-indigo-100 text-xs font-semibold text-indigo-700 transition">今天</button>
+                                        <button type="button" onclick="shiftApplyDate(1)" class="px-2 py-0.5 rounded-md bg-white border border-slate-200 hover:border-indigo-400 text-xs text-slate-600 transition">明天</button>
+                                    </div>
+                                </div>
+                                <input type="date" id="apply-date" required class="w-full px-3 py-2.5 border border-slate-300 rounded-lg bg-white text-sm font-semibold text-slate-800 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none" onchange="applyQuickPreset(currentQuickPreset)">
+                            </div>
+
+                            <!-- 快速時段按鈕 -->
+                            <div id="quick-preset-box" class="md:col-span-7 bg-amber-50/70 border border-amber-200 rounded-xl p-3.5 space-y-2 transition-colors">
+                                <div class="flex items-center justify-between">
+                                    <span id="quick-preset-label" class="text-xs font-bold text-amber-900">⚡ 一鍵帶入常用時段：</span>
+                                    <span class="text-[11px] text-slate-500">點選自動計算起訖時間</span>
+                                </div>
+                                <div id="quick-preset-buttons" class="flex flex-wrap gap-2"></div>
+                            </div>
+                        </div>
+
+                        <!-- 起訖時間與總計時數確認列 -->
+                        <div class="bg-slate-50/80 border border-slate-200/80 rounded-xl p-3.5 grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
+                            <div class="sm:col-span-4">
+                                <label for="apply-start" class="block text-xs font-semibold text-slate-600 mb-1">開始時間</label>
+                                <input type="datetime-local" id="apply-start" required class="w-full px-2.5 py-2 border border-slate-300 rounded-lg bg-white text-xs sm:text-sm font-mono text-slate-800 focus:border-indigo-500 outline-none" onchange="recalcHoursFromRange()">
+                            </div>
+                            <div class="sm:col-span-4">
+                                <label for="apply-end" class="block text-xs font-semibold text-slate-600 mb-1">結束時間</label>
+                                <input type="datetime-local" id="apply-end" required class="w-full px-2.5 py-2 border border-slate-300 rounded-lg bg-white text-xs sm:text-sm font-mono text-slate-800 focus:border-indigo-500 outline-none" onchange="recalcHoursFromRange()">
+                            </div>
+                            <div class="sm:col-span-4">
+                                <label for="apply-hours" class="block text-xs font-bold text-slate-700 mb-1">總計時數 (小時)</label>
+                                <div class="relative">
+                                    <input type="number" step="0.5" min="0.5" id="apply-hours" required class="w-full pl-3 pr-12 py-2 border-2 border-indigo-200 rounded-lg bg-white font-mono font-extrabold text-base text-indigo-700 focus:border-indigo-500 outline-none" placeholder="8" oninput="syncEndTimeFromHours()">
+                                    <span class="absolute inset-y-0 right-3 flex items-center text-xs font-semibold text-slate-400">小時</span>
                                 </div>
                             </div>
-                            <input type="date" id="apply-date" required class="w-full p-2 border rounded bg-white" onchange="applyQuickPreset(currentQuickPreset)">
-                        </div>
-                        <div>
-                            <label class="block text-xs text-slate-500 mb-1">時數 (小時)</label>
-                            <input type="number" step="0.5" min="0.5" id="apply-hours" required class="w-full p-2 border rounded font-mono font-bold text-slate-800" placeholder="如: 1.5 或 8" oninput="syncEndTimeFromHours()">
                         </div>
                     </div>
 
-                    <div id="quick-preset-box" class="bg-amber-50/70 border border-amber-200 rounded-lg p-2.5 flex flex-wrap items-center justify-between gap-2 transition-colors">
-                        <span id="quick-preset-label" class="text-xs font-semibold text-amber-900">⚡ 請假快速選取：</span>
-                        <div id="quick-preset-buttons" class="flex flex-wrap gap-1.5"></div>
-                    </div>
+                    <hr class="border-slate-100">
 
-                    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-                        <div>
-                            <label class="block text-xs text-slate-500 mb-1">開始時間</label>
-                            <input type="datetime-local" id="apply-start" required class="w-full p-2 border rounded bg-white" onchange="recalcHoursFromRange()">
+                    <!-- 步驟 3：填寫事由並送出 -->
+                    <div class="space-y-3">
+                        <div class="flex items-center gap-2">
+                            <span id="step3-badge" class="w-6 h-6 rounded-full bg-amber-500 text-white text-xs font-bold flex items-center justify-center shadow-sm">3</span>
+                            <h3 class="text-sm font-bold text-slate-800">填寫事由並送出</h3>
                         </div>
-                        <div>
-                            <label class="block text-xs text-slate-500 mb-1">結束時間</label>
-                            <input type="datetime-local" id="apply-end" required class="w-full p-2 border rounded bg-white" onchange="recalcHoursFromRange()">
-                        </div>
-                        <div>
-                            <label class="block text-xs text-slate-500 mb-1">事由說明</label>
-                            <input type="text" id="apply-reason" required class="w-full p-2 border rounded bg-white" placeholder="請填寫或點選下方常用事由">
-                        </div>
-                    </div>
 
-                    <div class="flex flex-wrap items-center gap-1.5 text-xs">
-                        <span class="text-slate-400">常用事由：</span>
-                        <button type="button" onclick="setQuickReason('家中有事')" class="px-2 py-0.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 transition">家中有事</button>
-                        <button type="button" onclick="setQuickReason('身體不適就醫')" class="px-2 py-0.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 transition">身體不適就醫</button>
-                        <button type="button" onclick="setQuickReason('私人行程')" class="px-2 py-0.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 transition">私人行程</button>
-                        <button type="button" onclick="setQuickReason('專案趕工加班')" class="px-2 py-0.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 transition">專案趕工加班</button>
-                        <button type="button" onclick="setQuickReason('現場/客戶支援')" class="px-2 py-0.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 transition">現場/客戶支援</button>
-                    </div>
+                        <div class="space-y-2.5">
+                            <div id="quick-reason-container" class="flex flex-wrap items-center gap-1.5 text-xs">
+                                <span class="text-slate-500 font-medium mr-1">💬 常用事由快填：</span>
+                                <button type="button" onclick="setQuickReason('家中有事')" class="px-3 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium transition">家中有事</button>
+                                <button type="button" onclick="setQuickReason('身體不適就醫')" class="px-3 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium transition">身體不適就醫</button>
+                                <button type="button" onclick="setQuickReason('私人行程')" class="px-3 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium transition">私人行程</button>
+                                <button type="button" onclick="setQuickReason('專案趕工加班')" class="px-3 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium transition">專案趕工加班</button>
+                                <button type="button" onclick="setQuickReason('現場/客戶支援')" class="px-3 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium transition">現場/客戶支援</button>
+                            </div>
 
-                    <div class="pt-1 flex items-center justify-between">
-                        <button type="submit" id="submit-apply-btn" class="bg-amber-600 hover:bg-amber-700 text-white px-5 py-2 rounded text-sm font-medium transition">送出請假申請至雲端</button>
-                        <button type="button" onclick="resetApplyForm()" class="text-xs text-slate-400 hover:text-slate-600">重設表單</button>
+                            <input type="text" id="apply-reason" required class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl bg-white text-sm text-slate-800 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none" placeholder="請簡要說明請假或加班事由（可直接點選上方常用事由）">
+                        </div>
+
+                        <div class="pt-2">
+                            <button type="submit" id="submit-apply-btn" class="w-full sm:w-auto min-w-[220px] bg-amber-600 hover:bg-amber-700 active:scale-[0.99] text-white px-7 py-3 rounded-xl text-sm font-bold shadow-md transition flex items-center justify-center gap-2">
+                                <span>✓ 送出請假申請</span>
+                            </button>
+                        </div>
                     </div>
                 </form>
             </div>
 
-            <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-100">
-                <div class="flex flex-wrap justify-between items-center gap-2 mb-3 no-print">
+            <!-- 個人本月差勤統計摘要列 -->
+            <div class="grid grid-cols-3 gap-3 sm:gap-4 no-print">
+                <div class="bg-white p-3.5 sm:p-4 rounded-xl border border-slate-100 shadow-sm border-l-4 border-l-amber-400">
+                    <div class="text-[11px] sm:text-xs text-slate-500 font-medium">🏖️ 已核准請假 (當期)</div>
+                    <div id="user-stat-leave" class="text-lg sm:text-xl font-extrabold text-amber-700 font-mono mt-1">0h</div>
+                </div>
+                <div class="bg-white p-3.5 sm:p-4 rounded-xl border border-slate-100 shadow-sm border-l-4 border-l-emerald-500">
+                    <div class="text-[11px] sm:text-xs text-slate-500 font-medium">⏱️ 已核准加班 (當期)</div>
+                    <div id="user-stat-overtime" class="text-lg sm:text-xl font-extrabold text-emerald-700 font-mono mt-1">0h</div>
+                </div>
+                <div class="bg-white p-3.5 sm:p-4 rounded-xl border border-slate-100 shadow-sm border-l-4 border-l-indigo-500">
+                    <div class="text-[11px] sm:text-xs text-slate-500 font-medium">⏳ 待審核申請</div>
+                    <div id="user-stat-pending" class="text-lg sm:text-xl font-extrabold text-indigo-600 font-mono mt-1">0 件</div>
+                </div>
+            </div>
+
+            <!-- 我的差勤紀錄列表 -->
+            <div class="bg-white p-5 sm:p-6 rounded-2xl shadow-sm border border-slate-100">
+                <div class="flex flex-wrap justify-between items-center gap-3 mb-4 no-print">
                     <div class="flex items-center gap-3">
-                        <h3 class="text-base font-bold text-slate-700">我的差勤紀錄</h3>
-                        <div class="flex items-center gap-1.5 text-xs">
+                        <h3 class="text-base font-extrabold text-slate-800">📋 我的差勤紀錄</h3>
+                        <div class="hidden sm:flex items-center gap-1.5 text-xs">
                             <span class="inline-flex items-center px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold border border-amber-200">🏖️ 請假</span>
                             <span class="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-semibold border border-emerald-200">⏱️ 加班</span>
                         </div>
                     </div>
-                    <div class="space-x-2">
-                        <select id="user-export-cycle" title="選擇發薪月份（每月1日匯款，計算區間為前月25日～當月24日，含25日）" class="p-1.5 border rounded text-xs text-slate-700 bg-slate-50 font-mono"></select>
-                        <button onclick="exportUserCSV()" class="bg-indigo-50 text-indigo-700 px-3 py-1.5 rounded text-xs font-medium hover:bg-indigo-100">📥 匯出個人檔案 (傳給主管)</button>
-                        <button onclick="window.print()" class="bg-slate-100 text-slate-700 px-3 py-1.5 rounded text-xs hover:bg-slate-200">🖨️ 列印個人表</button>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <select id="user-export-cycle" onchange="renderUserView()" title="選擇發薪月份（每月1日匯款，計算區間為前月25日～當月24日，含25日）" class="p-2 border border-slate-200 rounded-lg text-xs text-slate-700 bg-slate-50 font-mono"></select>
+                        <button onclick="exportUserCSV()" class="bg-indigo-50 text-indigo-700 px-3 py-2 rounded-lg text-xs font-semibold hover:bg-indigo-100 transition">📥 匯出個人檔案</button>
+                        <button onclick="window.print()" class="bg-slate-100 text-slate-700 px-3 py-2 rounded-lg text-xs font-medium hover:bg-slate-200 transition">🖨️ 列印</button>
                     </div>
                 </div>
 
@@ -282,14 +372,14 @@
                     <table class="w-full text-left text-sm border-collapse">
                         <thead>
                             <tr class="bg-slate-50 text-slate-500 border-b text-xs">
-                                <th class="p-2">請假/申請日期</th>
-                                <th class="p-2">類別</th>
-                                <th class="p-2">項目</th>
-                                <th class="p-2">時間</th>
-                                <th class="p-2">時數</th>
-                                <th class="p-2">事由</th>
-                                <th class="p-2">狀態</th>
-                                <th class="p-2 no-print">操作</th>
+                                <th class="p-2.5">請假/申請日期</th>
+                                <th class="p-2.5">類別</th>
+                                <th class="p-2.5">項目</th>
+                                <th class="p-2.5">時段</th>
+                                <th class="p-2.5">時數</th>
+                                <th class="p-2.5">事由</th>
+                                <th class="p-2.5">狀態</th>
+                                <th class="p-2.5 no-print">操作</th>
                             </tr>
                         </thead>
                         <tbody id="user-records-tbody"></tbody>
@@ -585,21 +675,99 @@
         function showLoading() { document.getElementById('loading-overlay').classList.remove('hidden'); }
         function hideLoading() { document.getElementById('loading-overlay').classList.add('hidden'); }
 
+        function selectApplicationCategory(cat) {
+            const catSelect = document.getElementById('apply-category');
+            if (catSelect) {
+                catSelect.value = cat;
+                onCategoryOrTypeChange();
+            }
+        }
+
+        function selectApplicationType(typeVal) {
+            const typeSelect = document.getElementById('apply-type');
+            if (typeSelect) {
+                typeSelect.value = typeVal;
+                renderTypePills();
+            }
+        }
+
+        function renderTypePills() {
+            const cat = document.getElementById('apply-category')?.value || '請假';
+            const typeSelect = document.getElementById('apply-type');
+            const container = document.getElementById('apply-type-pills');
+            const label = document.getElementById('type-pills-label');
+            if (!typeSelect || !container) return;
+
+            const isOvertime = cat === '加班';
+            if (label) {
+                label.innerText = isOvertime ? '請點選加班類型：' : '請點選請假假別：';
+            }
+
+            const options = Array.from(typeSelect.options).map(o => o.value);
+            const selected = typeSelect.value;
+
+            container.innerHTML = options.map(opt => {
+                const isSelected = opt === selected;
+                const activeClass = isOvertime
+                    ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm font-bold'
+                    : 'bg-amber-600 text-white border-amber-600 shadow-sm font-bold';
+                const idleClass = isOvertime
+                    ? 'bg-white text-slate-700 border-slate-200 hover:border-emerald-400 hover:text-emerald-700'
+                    : 'bg-white text-slate-700 border-slate-200 hover:border-amber-400 hover:text-amber-800';
+                return `<button type="button" onclick="selectApplicationType('${opt}')" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm border transition ${isSelected ? activeClass : idleClass}">${opt}</button>`;
+            }).join('');
+        }
+
         function syncCategoryVisualTheme() {
             const category = document.getElementById('apply-category')?.value || '請假';
             const isOvertime = category === '加班';
 
             const card = document.getElementById('apply-card');
+            const header = document.getElementById('apply-card-header');
             const modeTag = document.getElementById('apply-mode-tag');
-            const catSelect = document.getElementById('apply-category');
             const presetBox = document.getElementById('quick-preset-box');
             const presetLabel = document.getElementById('quick-preset-label');
             const submitBtn = document.getElementById('submit-apply-btn');
 
+            // 大型模式切換按鈕狀態
+            const leaveBtn = document.getElementById('mode-btn-leave');
+            const otBtn = document.getElementById('mode-btn-overtime');
+            const leaveCheck = document.getElementById('mode-check-leave');
+            const otCheck = document.getElementById('mode-check-overtime');
+
+            if (leaveBtn && otBtn) {
+                if (isOvertime) {
+                    leaveBtn.className = "text-left p-3.5 sm:p-4 rounded-xl border-2 border-slate-200 bg-white hover:border-amber-300 hover:bg-amber-50/20 transition flex items-center justify-between";
+                    otBtn.className = "text-left p-3.5 sm:p-4 rounded-xl border-2 border-emerald-500 bg-emerald-50/80 shadow-sm transition flex items-center justify-between";
+                    if (leaveCheck) leaveCheck.classList.add('hidden');
+                    if (otCheck) otCheck.classList.remove('hidden');
+                } else {
+                    leaveBtn.className = "text-left p-3.5 sm:p-4 rounded-xl border-2 border-amber-400 bg-amber-50/80 shadow-sm transition flex items-center justify-between";
+                    otBtn.className = "text-left p-3.5 sm:p-4 rounded-xl border-2 border-slate-200 bg-white hover:border-emerald-300 hover:bg-emerald-50/20 transition flex items-center justify-between";
+                    if (leaveCheck) leaveCheck.classList.remove('hidden');
+                    if (otCheck) otCheck.classList.add('hidden');
+                }
+            }
+
+            // 步驟徽章顏色同步
+            ['step1-badge', 'step2-badge', 'step3-badge'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) {
+                    el.className = isOvertime
+                        ? "w-6 h-6 rounded-full bg-emerald-600 text-white text-xs font-bold flex items-center justify-center shadow-sm"
+                        : "w-6 h-6 rounded-full bg-amber-500 text-white text-xs font-bold flex items-center justify-center shadow-sm";
+                }
+            });
+
             if (card) {
                 card.className = isOvertime
-                    ? "bg-white p-5 rounded-xl shadow-sm border-2 border-emerald-300 no-print transition-colors"
-                    : "bg-white p-5 rounded-xl shadow-sm border-2 border-amber-300 no-print transition-colors";
+                    ? "bg-white rounded-2xl shadow-sm border-2 border-emerald-300 overflow-hidden no-print transition-colors"
+                    : "bg-white rounded-2xl shadow-sm border-2 border-amber-300 overflow-hidden no-print transition-colors";
+            }
+            if (header) {
+                header.className = isOvertime
+                    ? "bg-emerald-50/80 border-b border-emerald-200/80 px-5 sm:px-7 py-4 flex flex-wrap items-center justify-between gap-2 transition-colors"
+                    : "bg-amber-50/80 border-b border-amber-200/80 px-5 sm:px-7 py-4 flex flex-wrap items-center justify-between gap-2 transition-colors";
             }
             if (modeTag) {
                 modeTag.className = isOvertime
@@ -607,28 +775,25 @@
                     : "text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300";
                 modeTag.innerText = isOvertime ? "⏱️ 加班模式（17:00 起算）" : "🏖️ 請假模式（07:30~16:30）";
             }
-            if (catSelect) {
-                catSelect.className = isOvertime
-                    ? "w-full p-2 border-2 rounded font-bold transition-colors border-emerald-400 bg-emerald-50/70 text-emerald-900"
-                    : "w-full p-2 border-2 rounded font-bold transition-colors border-amber-400 bg-amber-50/70 text-amber-900";
-            }
             if (presetBox) {
                 presetBox.className = isOvertime
-                    ? "bg-emerald-50/80 border border-emerald-200 rounded-lg p-2.5 flex flex-wrap items-center justify-between gap-2 transition-colors"
-                    : "bg-amber-50/80 border border-amber-200 rounded-lg p-2.5 flex flex-wrap items-center justify-between gap-2 transition-colors";
+                    ? "md:col-span-7 bg-emerald-50/80 border border-emerald-200 rounded-xl p-3.5 space-y-2 transition-colors"
+                    : "md:col-span-7 bg-amber-50/80 border border-amber-200 rounded-xl p-3.5 space-y-2 transition-colors";
             }
             if (presetLabel) {
                 presetLabel.className = isOvertime
-                    ? "text-xs font-semibold text-emerald-900"
-                    : "text-xs font-semibold text-amber-900";
-                presetLabel.innerText = isOvertime ? "⚡ 加班快速選取：" : "⚡ 請假快速選取：";
+                    ? "text-xs font-bold text-emerald-900"
+                    : "text-xs font-bold text-amber-900";
+                presetLabel.innerText = isOvertime ? "⚡ 一鍵帶入加班時數：" : "⚡ 一鍵帶入請假時段：";
             }
             if (submitBtn) {
                 submitBtn.className = isOvertime
-                    ? "bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2 rounded text-sm font-medium transition"
-                    : "bg-amber-600 hover:bg-amber-700 text-white px-5 py-2 rounded text-sm font-medium transition";
-                submitBtn.innerText = isOvertime ? "送出加班申請至雲端" : "送出請假申請至雲端";
+                    ? "w-full sm:w-auto min-w-[220px] bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white px-7 py-3 rounded-xl text-sm font-bold shadow-md transition flex items-center justify-center gap-2"
+                    : "w-full sm:w-auto min-w-[220px] bg-amber-600 hover:bg-amber-700 active:scale-[0.99] text-white px-7 py-3 rounded-xl text-sm font-bold shadow-md transition flex items-center justify-center gap-2";
+                submitBtn.innerHTML = isOvertime ? "<span>✓ 送出加班申請</span>" : "<span>✓ 送出請假申請</span>";
             }
+
+            renderTypePills();
         }
 
         function getCategoryBadge(category) {
@@ -695,7 +860,6 @@
             showLoading();
             try {
                 validateGasApiUrl();
-                // 加上時間戳記與 cache: 'no-store' 避免瀏覽器或代理快取舊資料
                 const ts = Date.now();
                 const endpoint = `${GAS_API_URL}${GAS_API_URL.includes('?') ? '&' : '?'}action=getData&_t=${ts}`;
                 const res = await fetchWithTimeout(endpoint, {
@@ -805,7 +969,6 @@
 
                 if (json && json.status === 'success') {
                     if (!skipRefresh) {
-                        // 寫入成功後立即向雲端拉取最新資料同步畫面
                         isSyncingCloud = false;
                         await fetchCloudData(false);
                     }
@@ -894,17 +1057,14 @@
             const target = dbData.users.find(u => String(u.id) === userId);
             if (!target) return alert('找不到該員工資料！');
 
-            const prevResignDate = normalizeDateOnly(target.resignDate || '');
             target.resignDate = resignDate;
             closeResignModal();
             renderAdminView();
 
             showLoading();
             let savedToCloud = false;
-            let lastErrMsg = '';
 
             try {
-                // 優先呼叫 updateUserResignDate，若後端尚未部署該 action 則嘗試 updateUser 備援
                 let res1 = await postToCloudSilent('updateUserResignDate', {
                     userId: target.id,
                     id: target.id,
@@ -916,7 +1076,6 @@
                 if (res1.ok) {
                     savedToCloud = true;
                 } else {
-                    lastErrMsg = res1.message;
                     const updatedUserObj = { ...target, resignDate };
                     const res2 = await postToCloudSilent('updateUser', {
                         userId: target.id,
@@ -925,12 +1084,9 @@
                     });
                     if (res2.ok) {
                         savedToCloud = true;
-                    } else if (res2.message) {
-                        lastErrMsg = res2.message;
                     }
                 }
 
-                // 寫入本機暫存備援，確保同一瀏覽器重新整理後仍可保留離職日設定
                 try {
                     const localOverrides = JSON.parse(localStorage.getItem('user_resign_overrides') || '{}');
                     if (resignDate) {
@@ -970,8 +1126,12 @@
 
         function shiftApplyDate(offsetDays) {
             const dateInput = document.getElementById('apply-date');
-            const base = dateInput.value ? new Date(dateInput.value + 'T00:00:00') : new Date();
-            base.setDate(base.getDate() + offsetDays);
+            const base = offsetDays === 0
+                ? new Date()
+                : (dateInput.value ? new Date(dateInput.value + 'T00:00:00') : new Date());
+            if (offsetDays !== 0) {
+                base.setDate(base.getDate() + offsetDays);
+            }
             const y = base.getFullYear();
             const m = String(base.getMonth() + 1).padStart(2, '0');
             const d = String(base.getDate()).padStart(2, '0');
@@ -1005,16 +1165,16 @@
 
             if (category === '請假') {
                 const presets = [
-                    { key: 'leave_0.5', label: '0.5h (30分)' },
-                    { key: 'leave_1', label: '1h' },
-                    { key: 'leave_2', label: '2h' },
-                    { key: 'leave_am', label: '上午半天 (07:30~12:00 / 4h)' },
-                    { key: 'leave_pm', label: '下午半天 (12:30~16:30 / 4h)' },
-                    { key: 'leave_8', label: '全天 (07:30~16:30 / 8h)' }
+                    { key: 'leave_8', label: '全天 8h (07:30~16:30)' },
+                    { key: 'leave_am', label: '上午半天 4h (07:30~12:00)' },
+                    { key: 'leave_pm', label: '下午半天 4h (12:30~16:30)' },
+                    { key: 'leave_1', label: '1 小時' },
+                    { key: 'leave_2', label: '2 小時' },
+                    { key: 'leave_0.5', label: '0.5 小時' }
                 ];
                 container.innerHTML = presets.map(p => {
                     const active = currentQuickPreset === p.key;
-                    return `<button type="button" onclick="applyQuickPreset('${p.key}')" class="px-2.5 py-1 rounded text-xs font-medium border transition ${active ? 'bg-amber-600 text-white border-amber-600' : 'bg-white text-slate-700 border-slate-200 hover:border-amber-400 hover:text-amber-700'}">${p.label}</button>`;
+                    return `<button type="button" onclick="applyQuickPreset('${p.key}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${active ? 'bg-amber-600 text-white border-amber-600 shadow-sm' : 'bg-white text-slate-700 border-amber-200 hover:border-amber-400 hover:text-amber-800'}">${p.label}</button>`;
                 }).join('');
             } else {
                 const presets = [
@@ -1027,7 +1187,7 @@
                 ];
                 container.innerHTML = presets.map(p => {
                     const active = currentQuickPreset === p.key;
-                    return `<button type="button" onclick="applyQuickPreset('${p.key}')" class="px-2.5 py-1 rounded text-xs font-medium border transition ${active ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-slate-700 border-slate-200 hover:border-emerald-400 hover:text-emerald-700'}">${p.label}</button>`;
+                    return `<button type="button" onclick="applyQuickPreset('${p.key}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${active ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm' : 'bg-white text-slate-700 border-emerald-200 hover:border-emerald-400 hover:text-emerald-800'}">${p.label}</button>`;
                 }).join('');
             }
         }
@@ -1262,7 +1422,6 @@
                 return;
             }
 
-            // 若尚未取得雲端帳號清單，先嘗試同步一次再比對
             if (!Array.isArray(dbData.users) || dbData.users.length === 0) {
                 await fetchCloudData(false);
             }
@@ -1537,6 +1696,7 @@
                 typeSelect.appendChild(el);
             });
             if (options.includes(prevVal)) typeSelect.value = prevVal;
+            renderTypePills();
         }
 
         async function handleApply(e) {
@@ -1571,24 +1731,39 @@
         function renderUserView() {
             const allMine = dbData.records.filter(r => String(r.userId) === String(currentUser.id));
             populatePayrollCycleSelect('user-export-cycle', allMine);
-            const records = allMine;
+            const cycleKey = document.getElementById('user-export-cycle')?.value || 'ALL';
+            const records = filterRecordsByPayrollCycle(allMine, cycleKey);
+
+            // 更新個人統計摘要卡片
+            const approved = records.filter(r => r.status === '已核准');
+            const leaveHrs = approved.filter(r => r.category === '請假').reduce((a, b) => a + (parseFloat(b.hours) || 0), 0);
+            const otHrs = approved.filter(r => r.category === '加班').reduce((a, b) => a + (parseFloat(b.hours) || 0), 0);
+            const pendingCnt = records.filter(r => r.status === '待審核').length;
+
+            const statLeaveEl = document.getElementById('user-stat-leave');
+            const statOtEl = document.getElementById('user-stat-overtime');
+            const statPendingEl = document.getElementById('user-stat-pending');
+            if (statLeaveEl) statLeaveEl.innerText = `${leaveHrs}h`;
+            if (statOtEl) statOtEl.innerText = `${otHrs}h`;
+            if (statPendingEl) statPendingEl.innerText = `${pendingCnt} 件`;
+
             const tbody = document.getElementById('user-records-tbody');
             document.getElementById('print-user-header').innerText = `員工工號：${currentUser.empId || ''} | 姓名：${currentUser.name} | 列印日期：${new Date().toLocaleDateString('zh-TW')}`;
 
             tbody.innerHTML = records.map(r => `
                 <tr class="${getRowAccentClass(r.category)}">
-                    <td class="p-2 font-mono text-xs text-slate-700">${getRecordDate(r) || '-'}</td>
-                    <td class="p-2">${getCategoryBadge(r.category)}</td>
-                    <td class="p-2 font-medium">${r.type}</td>
-                    <td class="p-2 text-xs font-mono text-slate-600" title="${formatTime(r.start)} ~ ${formatTime(r.end)}">${formatCompactRange(r.start, r.end)}</td>
-                    <td class="p-2 font-mono">${r.hours}h</td>
-                    <td class="p-2">${r.reason}</td>
-                    <td class="p-2">${getStatusBadge(r.status)}</td>
-                    <td class="p-2 no-print">
-                        ${r.status === '待審核' ? `<button onclick="deleteRecord('${r.id}')" class="text-red-500 hover:text-red-700 text-xs">刪除</button>` : '-'}
+                    <td class="p-2.5 font-mono text-xs text-slate-700">${getRecordDate(r) || '-'}</td>
+                    <td class="p-2.5">${getCategoryBadge(r.category)}</td>
+                    <td class="p-2.5 font-medium">${r.type}</td>
+                    <td class="p-2.5 text-xs font-mono text-slate-600" title="${formatTime(r.start)} ~ ${formatTime(r.end)}">${formatCompactRange(r.start, r.end)}</td>
+                    <td class="p-2.5 font-mono font-semibold">${r.hours}h</td>
+                    <td class="p-2.5 text-slate-700">${r.reason}</td>
+                    <td class="p-2.5">${getStatusBadge(r.status)}</td>
+                    <td class="p-2.5 no-print">
+                        ${r.status === '待審核' ? `<button onclick="deleteRecord('${r.id}')" class="text-rose-500 hover:text-rose-700 text-xs font-medium">刪除</button>` : '<span class="text-slate-300 text-xs">-</span>'}
                     </td>
                 </tr>
-            `).join('') || `<tr><td colspan="8" class="p-4 text-center text-slate-400">尚無紀錄</td></tr>`;
+            `).join('') || `<tr><td colspan="8" class="p-6 text-center text-slate-400">此區間尚無差勤紀錄</td></tr>`;
         }
 
         function renderAdminView() {
@@ -1721,20 +1896,15 @@
         }
 
         function getStatusBadge(status) {
-            if (status === '已核准') return `<span class="bg-emerald-50 text-emerald-700 text-xs px-2 py-0.5 rounded">已核准</span>`;
-            if (status === '已駁回') return `<span class="bg-red-50 text-red-700 text-xs px-2 py-0.5 rounded">已駁回</span>`;
-            return `<span class="bg-amber-50 text-amber-700 text-xs px-2 py-0.5 rounded">待審核</span>`;
+            if (status === '已核准') return `<span class="bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold px-2.5 py-0.5 rounded-full">✓ 已核准</span>`;
+            if (status === '已駁回') return `<span class="bg-rose-50 text-rose-700 border border-rose-200 text-xs font-semibold px-2.5 py-0.5 rounded-full">✕ 已駁回</span>`;
+            return `<span class="bg-amber-50 text-amber-700 border border-amber-200 text-xs font-semibold px-2.5 py-0.5 rounded-full">⏳ 待審核</span>`;
         }
 
         function pad2(n) {
             return String(n).padStart(2, '0');
         }
 
-        // 統一解析各種時間格式：
-        // - ISO 字串 ("2026-11-30T07:30:00", "2026-11-30 07:30", "2026-11-30T07:30:00.000Z")
-        // - 台灣/斜線格式 ("2026/11/30 上午 07:30:00", "2026/11/30 17:00", "2026-11-30 上午 7:30")
-        // - 純日期 ("2026-11-30" / "2026/11/30")
-        // - Date 物件或 timestamp 數字
         function parseFlexibleDateTime(val) {
             if (val === null || val === undefined || val === '') return null;
 
@@ -1760,13 +1930,11 @@
             const raw = String(val).trim();
             if (!raw) return null;
 
-            // 若是含時區 Z 或 +HH:MM / -HH:MM 的 ISO 字串，交由 JS Date 轉為當地時區
             if (/^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})$/i.test(raw)) {
                 const dt = new Date(raw);
                 if (!isNaN(dt.getTime())) return parseFlexibleDateTime(dt);
             }
 
-            // 擷取日期部分 (YYYY-MM-DD 或 YYYY/MM/DD)
             const dateMatch = raw.match(/(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
             if (!dateMatch) {
                 const fallbackDt = new Date(raw);
@@ -1778,7 +1946,6 @@
             const month = pad2(dateMatch[2]);
             const day = pad2(dateMatch[3]);
 
-            // 擷取時間部分（支援 12/24 小時制與上午/下午/AM/PM）
             const rest = raw.slice(dateMatch.index + dateMatch[0].length);
             const periodMatch = rest.match(/(上午|下午|AM|PM)/i);
             const timeMatch = rest.match(/(\d{1,2}):(\d{1,2})(?::(\d{1,2}))?/);
@@ -1879,10 +2046,9 @@
             setTimeout(() => URL.revokeObjectURL(url), 1000);
         }
 
-        // 每月1日匯款薪水，計算區間為「前月25日 ～ 發薪當月24日」（含25日）
         function getPayrollCycleRange(year, month) {
             const y = Number(year);
-            const m = Number(month); // 1..12 (發薪月份)
+            const m = Number(month);
             const prevDate = new Date(y, m - 2, 25);
             const py = prevDate.getFullYear();
             const pm = pad2(prevDate.getMonth() + 1);
@@ -1905,7 +2071,6 @@
             let y = Number(ys);
             let m = Number(ms);
             const d = Number(ds);
-            // 當月25日（含）之後歸入「下個月1日匯款」的薪資週期
             if (d >= 25) {
                 const next = new Date(y, m, 1);
                 y = next.getFullYear();
